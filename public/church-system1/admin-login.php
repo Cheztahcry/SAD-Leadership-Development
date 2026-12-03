@@ -9,7 +9,7 @@ if (isset($_GET['logout'])) {
 }
 if (is_admin()) { header('Location: admin.php'); exit; }
 
-// DEMO ONLY: no credentials are checked. Replace with password_verify() against a real admin table before going live.
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     session_regenerate_id(true);
     $_SESSION['admin'] = true;

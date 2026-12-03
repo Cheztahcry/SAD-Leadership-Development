@@ -2,7 +2,7 @@
 require_once __DIR__ . '/includes/functions.php';
 
 $old = ['surname' => '', 'firstname' => '', 'date' => date('Y-m-d'), 'gender' => ''];
-$result = null; // [type, message]
+$result = null; 
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old = [
@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     else {
         $member = find_member($old['surname'], $old['firstname'], $old['gender']);
         if (!$member) {
-            // Not a registered member -> attendance is NOT counted
+            
             $result = ['warn', 'not-registered'];
         } else {
             $att = load_data('attendance');

@@ -7,7 +7,7 @@ $byDate = events_by_date($events);
 $marks = [];
 foreach ($byDate as $date => $list) $marks[$date] = ['events' => count($list)];
 
-// Events for selected day, and upcoming events
+
 $dayEvents = $byDate[$selected] ?? [];
 $today = date('Y-m-d');
 $upcoming = array_values(array_filter($events, fn($e) => $e['date'] >= $today));

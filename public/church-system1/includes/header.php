@@ -1,5 +1,5 @@
 <?php
-// Usage: set $page_title, $active (home|register|attendance|admin) and $subtitle before including.
+
 require_once __DIR__ . '/functions.php';
 $active = $active ?? '';
 $subtitle = $subtitle ?? 'Welcome to ' . CHURCH_NAME;
