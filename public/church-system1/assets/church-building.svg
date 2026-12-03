@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+  <!-- PLACEHOLDER: palitan ng totoong litrato ng simbahan (assets/church-building.jpg) -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a2e10"/>
+      <stop offset=".6" stop-color="#1c6a2a"/>
+      <stop offset="1" stop-color="#e3c25a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy="1" r=".7">
+      <stop offset="0" stop-color="#f6df8a" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#f6df8a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <rect width="800" height="600" fill="url(#glow)"/>
+  <circle cx="520" cy="410" r="60" fill="#f9e9a0" opacity=".85"/>
+  <path d="M0 470 Q200 410 400 450 T800 430 V600 H0Z" fill="#0b2a10" opacity=".7"/>
+  <!-- church -->
+  <g fill="#0d0f0d">
+    <rect x="250" y="350" width="300" height="190"/>
+    <polygon points="230,350 400,250 570,350"/>
+    <rect x="370" y="150" width="60" height="140"/>
+    <polygon points="360,150 400,95 440,150"/>
+    <rect x="394" y="40" width="12" height="60"/>
+    <rect x="378" y="58" width="44" height="12"/>
+  </g>
+  <g fill="#e3c25a">
+    <path d="M385 540 v-70 a15 15 0 0 1 30 0 v70z"/>
+    <rect x="285" y="400" width="30" height="55" rx="15"/>
+    <rect x="485" y="400" width="30" height="55" rx="15"/>
+    <circle cx="400" cy="318" r="14"/>
+  </g>
+  <rect x="0" y="540" width="800" height="60" fill="#06130a"/>
+</svg>
