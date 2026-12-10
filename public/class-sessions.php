@@ -1,0 +1,39 @@
+<?php
+require_once __DIR__ . '/includes/functions.php';
+require_admin();
+$teachers = load_data('teachers'); $lessons = load_data('lessons'); $batches = load_data('batches');
+$sessions = load_data('class_sessions');
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+    if ($action === 'create') {
+        $teacherId = (int)($_POST['teacher_id'] ?? 0); $lessonId = (int)($_POST['lesson_id'] ?? 0); $batchId = (int)($_POST['batch_id'] ?? 0);
+        $date = $_POST['class_date'] ?? ''; $mode = $_POST['delivery_mode'] ?? '';
+        $valid = fn($rows, $id) => in_array($id, array_map(fn($r) => (int)$r['id'], $rows), true);
+        if (!$valid($teachers, $teacherId) || !$valid($lessons, $lessonId) || !$valid($batches, $batchId) || !valid_date($date) || !in_array($mode, ['Onsite', 'Online'], true)) flash('err', 'Choose a valid teacher, lesson, batch, class date, and delivery mode.');
+        else {
+            $sessions[] = ['id' => new_id($sessions), 'teacher_id' => $teacherId, 'lesson_id' => $lessonId, 'batch_id' => $batchId, 'class_date' => $date, 'delivery_mode' => $mode];
+            save_data('class_sessions', $sessions); flash('ok', 'Class session created. Its attendance window is now available.');
+        }
+    } elseif ($action === 'delete') {
+        $id = (int)($_POST['id'] ?? 0);
+        $sessions = array_values(array_filter($sessions, fn($s) => (int)$s['id'] !== $id)); save_data('class_sessions', $sessions);
+        $attendance = load_data('class_attendance'); unset($attendance[(string)$id]); save_data('class_attendance', $attendance); flash('ok', 'Class session and its attendance record deleted.');
+    }
+    header('Location: class-sessions.php'); exit;
+}
+usort($sessions, fn($a,$b) => strcmp($a['class_date'], $b['class_date']));
+$page_title = 'Class Session Management'; $active = 'leadership'; $subtitle = 'Admin only · Schedule classes and manage attendance'; include __DIR__ . '/includes/header.php';
+?>
+<section class="admin-grid">
+<div class="card"><h2>Create Class Session</h2><form method="post"><input type="hidden" name="action" value="create">
+  <div class="field"><label for="teacher">Teacher</label><select id="teacher" name="teacher_id" required><?php foreach ($teachers as $row): ?><option value="<?= (int)$row['id'] ?>"><?= h($row['name']) ?></option><?php endforeach; ?></select></div>
+  <div class="field"><label for="lesson">Lesson</label><select id="lesson" name="lesson_id" required><?php foreach ($lessons as $row): ?><option value="<?= (int)$row['id'] ?>"><?= h($row['title']) ?></option><?php endforeach; ?></select></div>
+  <div class="field"><label for="batch">Batch</label><select id="batch" name="batch_id" required><?php foreach ($batches as $row): ?><option value="<?= (int)$row['id'] ?>"><?= h($row['name']) ?></option><?php endforeach; ?></select></div>
+  <div class="field"><label for="class-date">Class Date</label><input id="class-date" type="date" name="class_date" required></div>
+  <div class="field"><label for="delivery">Delivery Mode</label><select id="delivery" name="delivery_mode" required><option>Onsite</option><option>Online</option></select></div>
+  <button class="btn" type="submit">Create Session</button></form></div>
+<div class="card"><h2>Session Register</h2><div class="table-wrap"><table><thead><tr><th>Lesson</th><th>Teacher</th><th>Batch</th><th>Date</th><th>Mode</th><th>Attendance</th><th></th></tr></thead><tbody>
+<?php foreach ($sessions as $session): ?><tr><td><?= h(catalog_name('lessons',(int)$session['lesson_id'])) ?></td><td><?= h(catalog_name('teachers',(int)$session['teacher_id'])) ?></td><td><?= h(catalog_name('batches',(int)$session['batch_id'])) ?></td><td><?= h(date('M j, Y',strtotime($session['class_date']))) ?></td><td><?= h($session['delivery_mode']) ?></td><td><a class="btn small" href="class-attendance.php?id=<?= (int)$session['id'] ?>">Take attendance</a></td><td><form method="post" onsubmit="return confirm('Delete this session and its attendance?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$session['id'] ?>"><button class="btn small danger" type="submit">Delete</button></form></td></tr><?php endforeach; ?>
+<?php if (!$sessions): ?><tr><td colspan="7" class="empty-note">No class sessions yet.</td></tr><?php endif; ?></tbody></table></div></div>
+</section><p><a class="btn light" href="leadership.php">Back to Leadership Development</a></p>
+<?php include __DIR__ . '/includes/footer.php'; ?>

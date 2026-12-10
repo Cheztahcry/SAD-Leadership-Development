@@ -42,6 +42,31 @@ function member_name_exists(string $surname, string $first): bool {
     return false;
 }
 
+/** Leadership Development has its own register and attendance records. */
+function seed_leadership_data(): void {
+    $catalogs = [
+        'teachers' => [['name' => 'Pastor Daniel Reyes'], ['name' => 'Pastor Maria Santos']],
+        'lessons' => array_map(fn($i) => ['title' => sprintf('Lesson %02d', $i)], range(1, 10)),
+        'batches' => [['name' => 'Batch 1'], ['name' => 'Batch 2']],
+    ];
+    foreach ($catalogs as $key => $rows) {
+        if (!file_exists(DATA_DIR . $key . '.json')) {
+            foreach ($rows as $i => &$row) $row = ['id' => $i + 1] + $row;
+            unset($row);
+            save_data($key, $rows);
+        }
+    }
+    foreach (['leadership_students', 'class_sessions', 'class_attendance'] as $key) {
+        if (!file_exists(DATA_DIR . $key . '.json')) save_data($key, []);
+    }
+}
+seed_leadership_data();
+
+function catalog_name(string $catalog, int $id): string {
+    foreach (load_data($catalog) as $row) if ((int)$row['id'] === $id) return (string)($row['name'] ?? $row['title'] ?? '');
+    return '';
+}
+
 /** Seed demo data the first time the app runs. */
 function seed_demo_data(): void {
     if (file_exists(DATA_DIR . 'members.json')) return;

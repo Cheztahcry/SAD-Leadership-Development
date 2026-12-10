@@ -9,6 +9,7 @@ $nav = [
     'attendance' => ['attendance.php', 'Attendance', '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16l2 2 4-4"/>'],
 ];
 if (is_admin()) $nav['admin'] = ['admin.php', 'Admin Dashboard', '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/><rect x="3" y="14" width="8" height="7" rx="1"/>'];
+$nav['leadership'] = ['leadership.php', 'Leadership Development', '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>'];
 $flash = take_flash();
 ?><!DOCTYPE html>
 <html lang="en">

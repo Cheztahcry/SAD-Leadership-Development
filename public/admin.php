@@ -63,6 +63,10 @@ foreach ($attendance as $d => $ids) $marks[$d]['count'] = count($ids);
 $recent = $members;
 usort($recent, fn($a, $b) => strcmp($b['registered'], $a['registered']) ?: $b['id'] <=> $a['id']);
 $recent = array_slice($recent, 0, 6);
+$ldStudents = load_data('leadership_students');
+$recentEnrollees = $ldStudents;
+usort($recentEnrollees, fn($a, $b) => strcmp($b['enrolled'], $a['enrolled']) ?: $b['id'] <=> $a['id']);
+$recentEnrollees = array_slice($recentEnrollees, 0, 6);
 
 $presentToday = count($attendance[date('Y-m-d')] ?? []);
 $upcomingCount = count(array_filter($events, fn($e) => $e['date'] >= date('Y-m-d')));
@@ -90,7 +94,7 @@ include __DIR__ . '/includes/header.php';
 
 <section class="admin-grid">
   <div class="card" id="recent">
-    <h2>Recent Enrollment</h2>
+    <h2>Recent Members</h2>
     <table>
       <thead><tr><th>Name</th><th>Gender</th><th>Registered</th></tr></thead>
       <tbody>
@@ -105,6 +109,14 @@ include __DIR__ . '/includes/header.php';
       <?php if (!$recent): ?><tr><td colspan="3" class="empty-note">No members yet.</td></tr><?php endif; ?>
       </tbody>
     </table>
+  </div>
+
+  <div class="card" id="recent-enrollees">
+    <h2>Recent Enrollees</h2>
+    <table><thead><tr><th>Student</th><th>Batch</th><th>Enrolled</th></tr></thead><tbody>
+    <?php foreach ($recentEnrollees as $student): ?><tr><td><?= h($student['name']) ?></td><td><?= h(catalog_name('batches', (int)$student['batch_id'])) ?></td><td><?= h(date('M j, Y', strtotime($student['enrolled']))) ?></td></tr><?php endforeach; ?>
+    <?php if (!$recentEnrollees): ?><tr><td colspan="3" class="empty-note">No Leadership Development enrollees yet.</td></tr><?php endif; ?>
+    </tbody></table><p><a href="leadership.php">Open Leadership Development register</a></p>
   </div>
 
   <div class="card" id="events">
