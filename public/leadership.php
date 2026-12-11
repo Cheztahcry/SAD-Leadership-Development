@@ -11,6 +11,7 @@ if (is_admin() && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? 
     $batchId = (int)($_POST['batch_id'] ?? 0);
     $validBatch = in_array($batchId, array_map(fn($b) => (int)$b['id'], $batches), true);
     if ($name === '' || !$validBatch) flash('err', 'Student name and a valid batch are required.');
+    elseif (!valid_person_name($name)) flash('err', 'Student names can only contain letters, spaces, apostrophes, periods, and hyphens.');
     else {
         $students[] = ['id' => new_id($students), 'name' => $name, 'batch_id' => $batchId, 'enrolled' => date('Y-m-d')];
         save_data('leadership_students', $students);

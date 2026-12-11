@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'gender'    => $_POST['gender'] ?? '',
     ];
     if ($old['surname'] === '' || $old['firstname'] === '') $result = ['err', 'Please enter both surname and first name.'];
+    elseif (!valid_person_name($old['surname']) || !valid_person_name($old['firstname'])) $result = ['err', 'Names can only contain letters, spaces, apostrophes, periods, and hyphens.'];
     elseif (!in_array($old['gender'], ['M', 'F'], true)) $result = ['err', 'Please select a gender.'];
     elseif (!valid_date($old['date'])) $result = ['err', 'Please enter a valid date.'];
     elseif ($old['date'] > date('Y-m-d')) $result = ['err', 'You cannot mark attendance for a future date.'];

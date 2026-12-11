@@ -18,6 +18,7 @@ function save_data(string $name, array $data): void {
 function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 function norm(string $s): string { return mb_strtolower(trim(preg_replace('/\s+/', ' ', $s))); }
 function clean(string $s): string { return trim(preg_replace('/\s+/', ' ', strip_tags($s))); }
+function valid_person_name(string $name): bool { return preg_match('/^[A-Za-zÀ-ÖØ-öø-ÿñÑ .\'-]+$/u', $name) === 1; }
 function valid_date(string $d): bool {
     $x = DateTime::createFromFormat('Y-m-d', $d);
     return $x && $x->format('Y-m-d') === $d;
@@ -42,7 +43,7 @@ function member_name_exists(string $surname, string $first): bool {
     return false;
 }
 
-/** Leadership Development has its own register and attendance records. */
+
 function seed_leadership_data(): void {
     $catalogs = [
         'teachers' => [['name' => 'Pastor Daniel Reyes'], ['name' => 'Pastor Maria Santos']],
@@ -67,7 +68,7 @@ function catalog_name(string $catalog, int $id): string {
     return '';
 }
 
-/** Seed demo data the first time the app runs. */
+
 function seed_demo_data(): void {
     if (file_exists(DATA_DIR . 'members.json')) return;
     $today = new DateTime('today');
@@ -107,7 +108,7 @@ function seed_demo_data(): void {
 }
 seed_demo_data();
 
-/** Group events by date. */
+
 function events_by_date(array $events): array {
     $out = [];
     foreach ($events as $e) $out[$e['date']][] = $e;
@@ -116,7 +117,7 @@ function events_by_date(array $events): array {
 }
 function fmt_time(string $t): string { return $t ? date('g:i A', strtotime($t)) : ''; }
 
-/** Read ?m=YYYY-MM and ?d=YYYY-MM-DD safely. Returns [month, selectedDate]. */
+
 function calendar_params(): array {
     $m = $_GET['m'] ?? '';
     if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $m)) $m = date('Y-m');
@@ -125,10 +126,7 @@ function calendar_params(): array {
     return [$m, $d];
 }
 
-/**
- * Render a clickable month grid.
- * $marks: date => ['events' => n, 'count' => n]; $anchor: hash fragment appended to links.
- */
+
 function render_calendar(string $ym, string $selected, string $page, array $marks, string $anchor = ''): string {
     $first = strtotime("$ym-01");
     $days = (int)date('t', $first);

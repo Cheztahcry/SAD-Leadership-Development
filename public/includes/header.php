@@ -20,7 +20,7 @@ $flash = take_flash();
 <link rel="icon" href="assets/church-logo.png">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body class="<?= h($bodyClass ?? '') ?>">
 <div class="app">
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="index.php">
@@ -58,7 +58,7 @@ $flash = take_flash();
         <?php if (is_admin()): ?>
           <a class="btn dark small" href="admin.php">Dashboard</a>
         <?php else: ?>
-          <a class="btn dark small" href="admin-login.php">Sign In / Sign Up <span class="hide-sm">(Admin)</span></a>
+          <a class="btn dark small" href="admin-login.php">Admin Sign-In</a>
         <?php endif; ?>
       </div>
     </header>

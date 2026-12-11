@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'gender'    => $_POST['gender'] ?? '',
     ];
     if ($old['surname'] === '' || $old['firstname'] === '') $error = 'Please enter both surname and first name.';
+    elseif (!valid_person_name($old['surname']) || !valid_person_name($old['firstname'])) $error = 'Names can only contain letters, spaces, apostrophes, periods, and hyphens.';
     elseif (!in_array($old['gender'], ['M', 'F'], true)) $error = 'Please select a gender.';
     elseif (!valid_date($old['date'])) $error = 'Please enter a valid date of registration.';
     elseif (member_name_exists($old['surname'], $old['firstname'])) $error = 'This member is already registered.';
