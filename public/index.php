@@ -26,7 +26,6 @@ include __DIR__ . '/includes/header.php';
     <p>Join us in worship and fellowship. Register as a member and stay updated with our church activities.</p>
     <div class="cta">
       <a class="btn gold" href="register.php">Register as Member</a>
-      <a class="btn light" href="attendance.php">Mark Attendance</a>
     </div>
   </div>
   <div class="pic"><img src="assets/church-building.svg" alt="Church building"></div>
@@ -37,10 +36,7 @@ include __DIR__ . '/includes/header.php';
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M19 8v6M16 11h6"/></svg>
     <strong>Register</strong><small>Join as a new member</small>
   </a>
-  <a href="attendance.php">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16l2 2 4-4"/></svg>
-    <strong>Attendance</strong><small>Check in for today</small>
-  </a>
+
   <a href="admin-login.php">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
     <strong>Admin</strong><small>Staff sign-in</small>
