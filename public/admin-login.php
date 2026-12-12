@@ -19,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $page_title = 'Admin Sign-In';
 $active = '';
+$bodyClass = 'login-page';
 $subtitle = 'Authorized church administrators only';
 include __DIR__ . '/includes/header.php';
 ?>
