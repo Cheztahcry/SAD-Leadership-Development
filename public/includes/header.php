@@ -35,6 +35,7 @@ $flash = take_flash();
         </a>
       <?php endforeach; ?>
     </nav>
+    <div class="quick-access"><small>Quick Access</small><a href="register.php"><i></i>Enroll a Member</a><a href="attendance.php"><i></i>Attendance Session</a><a href="leadership.php"><i></i>Leadership Register</a></div>
     <div class="side-foot">
       <?php if (is_admin()): ?>
         <div class="who"><span class="avatar">A</span><span><strong>Administrator</strong><small>Signed in</small></span></div>
@@ -54,6 +55,8 @@ $flash = take_flash();
         <h1><?= h($page_title ?? 'Home') ?></h1>
         <p><?= h($subtitle) ?></p>
       </div>
+      <label class="global-search" aria-label="Search site"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="globalSearch" type="search" placeholder="Search anything..." autocomplete="off"></label>
+      <nav class="top-tabs" aria-label="Page shortcuts"><a href="index.php" class="<?= $active === 'home' ? 'selected' : '' ?>">Home</a><a href="index.php#ministries">Ministries</a><a href="index.php#events">Events</a></nav>
       <div class="top-actions">
         <?php if (is_admin()): ?>
           <a class="btn dark small" href="admin.php">Dashboard</a>

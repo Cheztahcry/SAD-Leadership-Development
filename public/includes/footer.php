@@ -10,6 +10,23 @@
   if (b) b.addEventListener('click', function () { toggle(!body.classList.contains('nav-open')); });
   if (s) s.addEventListener('click', function () { toggle(false); });
 
+  var search = document.getElementById('globalSearch');
+  if (search) search.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' || !search.value.trim()) return;
+    var query = search.value.trim().toLowerCase();
+    var targets = Array.prototype.slice.call(document.querySelectorAll('main section, main article, main .card'));
+    var match = targets.find(function (item) { return item.textContent.toLowerCase().includes(query); });
+    if (match) {
+      event.preventDefault();
+      match.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      match.setAttribute('tabindex', '-1');
+      match.focus({ preventScroll: true });
+      return;
+    }
+    var link = Array.prototype.slice.call(document.querySelectorAll('.sidebar nav a, .quick-access a')).find(function (item) { return item.textContent.toLowerCase().includes(query); });
+    if (link) window.location.href = link.href;
+  });
+
   function showToast(message) {
     var container = document.getElementById('toastContainer');
     var toast = document.createElement('div');
