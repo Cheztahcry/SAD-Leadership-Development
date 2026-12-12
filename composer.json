@@ -3,7 +3,8 @@
         "psr-4": {
             "Handlers\\": "classes/handlers/",
             "Services\\": "classes/services/",
-            "Cores\\": "classes/cores/"
+            "Cores\\": "classes/cores/",
+            "Router\\": "classes/routers/"
         }
     }
 }
