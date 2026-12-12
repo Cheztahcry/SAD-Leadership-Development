@@ -27,7 +27,7 @@ include __DIR__ . '/includes/header.php';
 ?>
 <section class="card">
     <h2><?= h(catalog_name('lessons', (int)$session['lesson_id'])) ?> attendance</h2>
-    <p class="hint"><?= h(catalog_name('teachers', (int)$session['teacher_id'])) ?> · <?= h(catalog_name('batches', (int)$session['batch_id'])) ?> · <?= h(date('F j, Y', strtotime($session['class_date']))) ?> · <?= h($session['delivery_mode']) ?></p>
+    <p class="hint"><?= h(catalog_name('teachers', (int)$session['teacher_id'])) ?> · <?= h(catalog_name('batches', (int)$session['batch_id'])) ?> · <?= h(date('F j, Y', strtotime($session['class_date']))) ?> · <?= h($session['delivery_mode']) ?> · <?= h($session['room_type'] ?? '—') ?></p>
     <p class="hint">Attendance contributes to each student's completion count for the 10 required lessons.</p>
     <form method="post"><input type="hidden" name="id" value="<?= $id ?>">
         <div class="check-list">

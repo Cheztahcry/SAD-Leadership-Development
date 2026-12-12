@@ -13,10 +13,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $batchId = (int)($_POST['batch_id'] ?? 0);
         $date = $_POST['class_date'] ?? '';
         $mode = $_POST['delivery_mode'] ?? '';
+        $roomType = $_POST['room_type'] ?? '';
+        $roomTypes = ['Annex', 'Worship Hall', "Pastors Office", 'Extension Building'];
         $valid = fn($rows, $id) => in_array($id, array_map(fn($r) => (int)$r['id'], $rows), true);
-        if (!$valid($teachers, $teacherId) || !$valid($lessons, $lessonId) || !$valid($batches, $batchId) || !valid_date($date) || !in_array($mode, ['Onsite', 'Online'], true)) flash('err', 'Choose a valid teacher, lesson, batch, class date, and delivery mode.');
+        if (!$valid($teachers, $teacherId) || !$valid($lessons, $lessonId) || !$valid($batches, $batchId) || !valid_date($date) || !in_array($mode, ['Onsite', 'Online'], true) || !in_array($roomType, $roomTypes, true)) flash('err', 'Choose a valid teacher, lesson, batch, class date, delivery mode, and room type.');
         else {
-            $sessions[] = ['id' => new_id($sessions), 'teacher_id' => $teacherId, 'lesson_id' => $lessonId, 'batch_id' => $batchId, 'class_date' => $date, 'delivery_mode' => $mode];
+            $sessions[] = ['id' => new_id($sessions), 'teacher_id' => $teacherId, 'lesson_id' => $lessonId, 'batch_id' => $batchId, 'class_date' => $date, 'delivery_mode' => $mode, 'room_type' => $roomType];
             save_data('class_sessions', $sessions);
             flash('ok', 'Class session created. Its attendance window is now available.');
         }
@@ -44,7 +46,7 @@ include __DIR__ . '/includes/header.php';
     <a class="ld-folder folder-register" href="leadership.php#student-register"><span class="ld-folder-icon">▤</span><strong>Register of Students for Leadership Development</strong><small>Browse students and their assigned batches</small><span class="ld-folder-meta">Student register</span><span class="ld-folder-arrow" aria-hidden="true">→</span></a>
     <a class="ld-folder folder-schedule" href="#session-register"><span class="ld-folder-icon">✓</span><strong>Scheduled Class Sessions</strong><small>View scheduled lessons, teachers, and batches</small><span class="ld-folder-meta"><?= count($sessions) ?> sessions</span><span class="ld-folder-arrow" aria-hidden="true">→</span></a>
 </section>
-<section class="admin-grid">
+<section class="session-management-layout">
     <div class="card" id="create-session">
         <h2>Create Class Session</h2>
         <form method="post"><input type="hidden" name="action" value="create">
@@ -55,6 +57,13 @@ include __DIR__ . '/includes/header.php';
             <div class="field"><label for="delivery">Delivery Mode</label><select id="delivery" name="delivery_mode" required>
                     <option>Onsite</option>
                     <option>Online</option>
+                </select></div>
+            <div class="field"><label for="room-type">Room Type</label><select id="room-type" name="room_type" required>
+                    <option value="">Select a room type</option>
+                    <option value="Annex">Annex</option>
+                    <option value="Worship Hall">Worship Hall</option>
+                    <option value="Pastors Office">Pastors Office</option>
+                    <option value="Extension Building">Extension Building</option>
                 </select></div>
             <button class="btn" type="submit">Create Session</button>
         </form>
@@ -70,6 +79,7 @@ include __DIR__ . '/includes/header.php';
                         <th>Batch</th>
                         <th>Date</th>
                         <th>Mode</th>
+                        <th>Room Type</th>
                         <th>Attendance</th>
                         <th></th>
                     </tr>
@@ -81,13 +91,14 @@ include __DIR__ . '/includes/header.php';
                             <td><?= h(catalog_name('batches', (int)$session['batch_id'])) ?></td>
                             <td><?= h(date('M j, Y', strtotime($session['class_date']))) ?></td>
                             <td><?= h($session['delivery_mode']) ?></td>
+                            <td><?= h($session['room_type'] ?? '—') ?></td>
                             <td><a class="btn small" href="class-attendance.php?id=<?= (int)$session['id'] ?>">Take attendance</a></td>
                             <td>
                                 <form method="post" onsubmit="return confirm('Delete this session and its attendance?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$session['id'] ?>"><button class="btn small danger" type="submit">Delete</button></form>
                             </td>
                         </tr><?php endforeach; ?>
                     <?php if (!$sessions): ?><tr>
-                            <td colspan="7" class="empty-note">No class sessions yet.</td>
+                            <td colspan="8" class="empty-note">No class sessions yet.</td>
                         </tr><?php endif; ?></tbody>
             </table>
         </div>

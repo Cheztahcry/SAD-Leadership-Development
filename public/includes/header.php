@@ -9,6 +9,7 @@ $nav = [
 ];
 if (is_admin()) $nav['admin'] = ['admin.php', 'Admin Dashboard', '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/><rect x="3" y="14" width="8" height="7" rx="1"/>'];
 $nav['leadership'] = ['leadership.php', 'Leadership Development', '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>'];
+if (empty($_SESSION['feedback_csrf'])) $_SESSION['feedback_csrf'] = bin2hex(random_bytes(32));
 $flash = take_flash();
 ?>
 <!DOCTYPE html>
@@ -36,6 +37,7 @@ $flash = take_flash();
             <?= h($label) ?>
           </a>
         <?php endforeach; ?>
+        <button class="feedback-nav-button" type="button" id="openFeedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>Feedback</button>
       </nav>
 
       <div class="side-foot">
@@ -57,11 +59,7 @@ $flash = take_flash();
           <h1><?= h($page_title ?? 'Home') ?></h1>
           <p><?= h($subtitle) ?></p>
         </div>
-        <label class="global-search" aria-label="Search site"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m16 16 4 4" />
-          </svg><input id="globalSearch" type="search" placeholder="Search anything..." autocomplete="off"></label>
-        <nav class="top-tabs" aria-label="Page shortcuts"><a href="index.php" class="<?= $active === 'home' ? 'selected' : '' ?>">Home</a><a href="index.php#ministries">Ministries</a><a href="index.php#events">Events</a></nav>
+
         <div class="top-actions">
           <?php if (is_admin()): ?>
             <a class="btn dark small" href="admin.php">Dashboard</a>

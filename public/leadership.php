@@ -13,19 +13,19 @@ if (is_admin() && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? 
     $memberId = (int)($_POST['member_id'] ?? 0);
     $registeredMember = null;
     foreach ($registeredMembers as $member) if ((int)$member['id'] === $memberId) { $registeredMember = $member; break; }
-    $name = $registeredMember ? clean($registeredMember['firstname'] . ' ' . $registeredMember['surname']) : '';
-  $batchId = (int)($_POST['batch_id'] ?? 0);
-  $validBatch = in_array($batchId, array_map(fn($b) => (int)$b['id'], $batches), true);
+    $name = $registeredMember ? clean(implode(' ', array_filter([$registeredMember['firstname'] ?? '', $registeredMember['middle_name'] ?? '', $registeredMember['surname'] ?? '']))) : '';
+    $batchId = (int)($_POST['batch_id'] ?? 0);
+    $validBatch = in_array($batchId, array_map(fn($b) => (int)$b['id'], $batches), true);
     if (!$registeredMember) flash('err', 'Only registered members can be enrolled in Leadership Development.');
     elseif (!$validBatch) flash('err', 'Choose a valid batch.');
-  elseif (!valid_person_name($name)) flash('err', 'Student names can only contain letters, spaces, apostrophes, periods, and hyphens.');
-  else {
+    elseif (!valid_person_name($name)) flash('err', 'Student names can only contain letters, spaces, apostrophes, periods, and hyphens.');
+    else {
         $students[] = ['id' => new_id($students), 'member_id' => $memberId, 'name' => $name, 'batch_id' => $batchId, 'enrolled' => date('Y-m-d')];
-    save_data('leadership_students', $students);
-    flash('ok', 'Student enrolled in Leadership Development.');
-  }
-  header('Location: leadership.php');
-  exit;
+        save_data('leadership_students', $students);
+        flash('ok', 'Student enrolled in Leadership Development.');
+    }
+    header('Location: leadership.php');
+    exit;
 }
 
 $filtered = array_values(array_filter($students, function ($student) use ($query, $batchFilter) {
@@ -52,6 +52,7 @@ $active = 'leadership';
 $subtitle = is_admin() ? 'Leadership Development student register and class sessions' : 'View the scheduled Leadership Development classes';
 include __DIR__ . '/includes/header.php';
 ?>
+
 <section class="ld-folders" aria-label="Leadership Development folders">
   <?php if (is_admin()): ?>
     <a class="ld-folder folder-enroll" href="#enroll-student"><span class="ld-folder-icon">＋</span><strong>Enroll a Student</strong><small>Add a student and assign a batch</small><span class="ld-folder-meta">Enrollment</span><span class="ld-folder-arrow" aria-hidden="true">→</span></a>
@@ -61,14 +62,18 @@ include __DIR__ . '/includes/header.php';
   <a class="ld-folder folder-schedule" href="#scheduled-sessions"><span class="ld-folder-icon">✓</span><strong>Scheduled Class Sessions</strong><small>Find lesson schedule, teacher, and batch</small><span class="ld-folder-meta"><?= count($filteredSessions) ?> sessions</span><span class="ld-folder-arrow" aria-hidden="true">→</span></a>
 </section>
 <?php if (is_admin()): ?>
+
   <section class="admin-grid">
     <div class="card" id="enroll-student">
       <h2>Enroll a Student</h2>
-        <form method="post"><input type="hidden" name="action" value="enroll">
-          <div class="field"><label for="student-name">Registered student</label><select id="student-name" name="member_id" required><option value="">Select a registered member</option><?php foreach ($registeredMembers as $member): ?><option value="<?= (int)$member['id'] ?>"><?= h($member['firstname'] . ' ' . $member['surname']) ?></option><?php endforeach; ?></select></div>
-        <div class="field"><label for="batch-id">Batch</label><select id="batch-id" name="batch_id" required><?php foreach ($batches as $batch): ?><option value="<?= (int)$batch['id'] ?>"><?= h($batch['name']) ?></option><?php endforeach; ?></select></div>
-          <button class="btn" type="submit" <?= $registeredMembers ? '' : 'disabled' ?>>Enroll Student</button>
-      </form>
+
+
+        <p class="hint">Pumili muna ng registered student. Pagkatapos, maaari nang piliin ang batch na kanyang papasukan.</p>
+        <form method="post" id="enroll-student-form"><input type="hidden" name="action" value="enroll">
+          <div class="field"><label for="student-name">1. Registered student</label><select id="student-name" name="member_id" required><option value="">Select a registered member</option><?php foreach ($registeredMembers as $member): ?><option value="<?= (int)$member['id'] ?>"><?= h(implode(' ', array_filter([$member['firstname'] ?? '', $member['middle_name'] ?? '', $member['surname'] ?? '']))) ?></option><?php endforeach; ?></select></div>
+          <div class="field"><label for="batch-id">2. Batch</label><select id="batch-id" name="batch_id" required disabled aria-describedby="batch-select-hint"><option value="">Choose a student first</option><?php foreach ($batches as $batch): ?><option value="<?= (int)$batch['id'] ?>"><?= h($batch['name']) ?></option><?php endforeach; ?></select><small id="batch-select-hint" class="hint">Select a student to enable batch selection.</small></div>
+          <button class="btn" id="enroll-student-submit" type="submit" disabled>Enroll Student</button>
+        </form>
         <?php if (!$registeredMembers): ?><p class="hint">Register a member first before enrolling them in Leadership Development.</p><?php endif; ?>
     </div>
     <div class="card" id="class-session-management">
@@ -76,6 +81,7 @@ include __DIR__ . '/includes/header.php';
       <p class="hint">Create sessions and record attendance for the enrolled students in each batch.</p><a class="btn" href="class-sessions.php">Manage Class Sessions</a>
     </div>
   </section>
+
 <?php endif; ?>
 <section class="card register-card" id="student-register">
   <div class="toolbar">
@@ -133,6 +139,7 @@ include __DIR__ . '/includes/header.php';
             <th>Batch</th>
             <th>Class Date</th>
             <th>Delivery Mode</th>
+            <th>Room Type</th>
           </tr>
         </thead>
         <tbody><?php foreach ($filteredSessions as $session): ?><tr>
@@ -141,12 +148,33 @@ include __DIR__ . '/includes/header.php';
               <td><span class="batch"><?= h(catalog_name('batches', (int)$session['batch_id'])) ?></span></td>
               <td><?= h(date('M j, Y', strtotime($session['class_date']))) ?></td>
               <td><?= h($session['delivery_mode']) ?></td>
+              <td><?= h($session['room_type'] ?? '—') ?></td>
             </tr><?php endforeach; ?></tbody>
       </table>
     </div><?php elseif ($sessions): ?><p class="empty-note">No scheduled sessions match “<?= h($sessionQuery) ?>”.</p><?php else: ?><p class="empty-note">No class sessions have been scheduled yet.</p><?php endif; ?>
 </section>
 <script>
   (function() {
+    var enrollForm = document.getElementById('enroll-student-form');
+    if (enrollForm) {
+      var memberSelect = document.getElementById('student-name');
+      var batchSelect = document.getElementById('batch-id');
+      var enrollButton = document.getElementById('enroll-student-submit');
+      var batchHint = document.getElementById('batch-select-hint');
+
+      function updateEnrollmentStep() {
+        var hasMember = memberSelect.value !== '';
+        batchSelect.disabled = !hasMember;
+        if (!hasMember) batchSelect.value = '';
+        batchHint.textContent = hasMember ? 'Choose the batch for this student.' : 'Select a student to enable batch selection.';
+        enrollButton.disabled = !hasMember || batchSelect.value === '';
+      }
+
+      memberSelect.addEventListener('change', updateEnrollmentStep);
+      batchSelect.addEventListener('change', updateEnrollmentStep);
+      updateEnrollmentStep();
+    }
+
     var folderNav = document.querySelector('.ld-folders');
     if (!folderNav) return;
 

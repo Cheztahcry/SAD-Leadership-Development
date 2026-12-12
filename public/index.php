@@ -57,22 +57,22 @@ include __DIR__ . '/includes/header.php';
   </div>
   <div class="ministry-grid">
     <a class="ministry-card" href="register.php"><span class="ministry-icon">♧</span><strong>Kids</strong>
-      <p>A joyful place for children to know God.</p><b>Learn More <i>→</i></b>
+      <p>A joyful place for children to know God.</p>
     </a>
     <a class="ministry-card" href="register.php"><span class="ministry-icon">✳</span><strong>Youth</strong>
-      <p>Building faith and friendships together.</p><b>Learn More <i>→</i></b>
+      <p>Building faith and friendships together.</p>
     </a>
     <a class="ministry-card" href="register.php"><span class="ministry-icon">♧</span><strong>Young Adults</strong>
-      <p>Finding purpose through community.</p><b>Learn More <i>→</i></b>
+      <p>Finding purpose through community.</p>
     </a>
     <a class="ministry-card" href="leadership.php"><span class="ministry-icon">♢</span><strong>Men</strong>
-      <p>Growing as faithful servant leaders.</p><b>Learn More <i>→</i></b>
+      <p>Growing as faithful servant leaders.</p>
     </a>
     <a class="ministry-card" href="register.php"><span class="ministry-icon">♡</span><strong>Women</strong>
-      <p>Connected, encouraged, and equipped.</p><b>Learn More <i>→</i></b>
+      <p>Connected, encouraged, and equipped.</p>
     </a>
     <a class="ministry-card" href="register.php"><span class="ministry-icon">◎</span><strong>Outreach</strong>
-      <p>Serving our neighbors with compassion.</p><b>Learn More <i>→</i></b>
+      <p>Serving our neighbors with compassion.</p>
     </a>
   </div>
 </section>
@@ -118,13 +118,6 @@ include __DIR__ . '/includes/header.php';
   <article class="stat"><span class="stat-symbol">♡</span>
     <div><b>100+</b><small>Lives Impacted Weekly</small></div>
   </article>
-</section>
-
-<section class="invite-banner">
-  <div><small>You're invited</small>
-    <h2>We'd Love to Meet You</h2>
-    <p>There's always room for one more. Join us and experience a community that feels like home.</p>
-  </div><a class="btn dark" href="register.php">Plan Your Visit <span aria-hidden="true">→</span></a>
 </section>
 
 <footer class="home-footer" id="contact">

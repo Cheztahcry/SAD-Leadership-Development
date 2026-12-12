@@ -1,34 +1,71 @@
 <?php
 require_once __DIR__ . '/includes/functions.php';
 
-$old = ['surname' => '', 'firstname' => '', 'date' => date('Y-m-d'), 'gender' => ''];
+$old = ['surname' => '', 'firstname' => '', 'middle_name' => '', 'birthday' => '', 'date' => date('Y-m-d'), 'gender' => '', 'cell_leader' => '', 'network_leader' => '', 'community' => '', 'phone' => '', 'messenger' => '', 'email' => ''];
+$cellLeaders = ['LD 1', 'LD 2', 'LD 3','LD 4'];
+$networkLeaders = ['Network Leader 1', 'Network Leader 2', 'Network Leader 3'];
+$communities = ['Kid', 'Teen', 'Young Adult', 'Woman', 'Man'];
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $old = [
     'surname'   => clean($_POST['surname'] ?? ''),
     'firstname' => clean($_POST['firstname'] ?? ''),
-    'date'      => $_POST['date'] ?? '',
+    'middle_name' => clean($_POST['middle_name'] ?? ''),
+    'birthday' => trim($_POST['birthday'] ?? ''),
+    'date'      => date('Y-m-d'),
     'gender'    => $_POST['gender'] ?? '',
+    'cell_leader' => clean($_POST['cell_leader'] ?? ''),
+    'network_leader' => clean($_POST['network_leader'] ?? ''),
+    'community' => clean($_POST['community'] ?? ''),
+    'phone' => clean($_POST['phone'] ?? ''),
+    'messenger' => trim($_POST['messenger'] ?? ''),
+    'email' => clean($_POST['email'] ?? ''),
   ];
-  if ($old['surname'] === '' || $old['firstname'] === '') $error = 'Please enter both surname and first name.';
+  if ($old['surname'] === '' || $old['firstname'] === '' || $old['middle_name'] === '' || $old['birthday'] === '' || $old['gender'] === '' || $old['cell_leader'] === '' || $old['network_leader'] === '' || $old['community'] === '' || $old['phone'] === '' || $old['messenger'] === '' || $old['email'] === '') $error = 'Please complete all required registration information.';
   elseif (!valid_person_name($old['surname']) || !valid_person_name($old['firstname'])) $error = 'Names can only contain letters, spaces, apostrophes, periods, and hyphens.';
   elseif (!in_array($old['gender'], ['M', 'F'], true)) $error = 'Please select a gender.';
-  elseif (!valid_date($old['date'])) $error = 'Please enter a valid date of registration.';
+  elseif (!valid_person_name($old['middle_name'])) $error = 'Middle name can only contain letters, spaces, apostrophes, periods, and hyphens.';
+  elseif (!in_array($old['network_leader'], $networkLeaders, true)) $error = 'Please choose a valid Network Leader.';
+  elseif (!valid_date($old['birthday']) || $old['birthday'] > date('Y-m-d')) $error = 'Please enter a valid birthday that is not in the future.';
+  elseif (!in_array($old['cell_leader'], $cellLeaders, true)) $error = 'Please choose a valid Cell Leader.';
+  elseif (!in_array($old['community'], $communities, true)) $error = 'Please choose a valid Community.';
+  elseif (!preg_match('/^\+?[0-9][0-9\s().-]{5,19}$/', $old['phone'])) $error = 'Please enter a valid phone number.';
+  elseif (!preg_match('/^https?:\/\//i', $old['messenger']) || !filter_var($old['messenger'], FILTER_VALIDATE_URL)) $error = 'Please enter a valid FB Messenger link.';
+  elseif (!filter_var($old['email'], FILTER_VALIDATE_EMAIL)) $error = 'Please enter a valid email address.';
   elseif (member_name_exists($old['surname'], $old['firstname'])) $error = 'This member is already registered.';
   else {
-    $members = load_data('members');
-    $members[] = [
-      'id' => new_id($members),
+    $pending = load_data('pending_registrations');
+    $alreadyPending = false;
+    foreach ($pending as $application) {
+      if (norm($application['surname'] ?? '') === norm($old['surname']) && norm($application['firstname'] ?? '') === norm($old['firstname'])) {
+        $alreadyPending = true;
+        break;
+      }
+    }
+    if ($alreadyPending) {
+      $error = 'Your registration is already waiting for administrator approval.';
+    } else {
+      $pending[] = [
+      'id' => new_id($pending),
       'surname' => $old['surname'],
       'firstname' => $old['firstname'],
+      'middle_name' => $old['middle_name'],
+      'birthday' => $old['birthday'],
       'gender' => $old['gender'],
+      'cell_leader' => $old['cell_leader'],
+      'network_leader' => $old['network_leader'],
+      'community' => $old['community'],
+      'phone' => $old['phone'],
+      'messenger' => $old['messenger'],
+      'email' => $old['email'],
       'registered' => $old['date']
-    ];
-    save_data('members', $members);
-    flash('ok', "Welcome, {$old['firstname']} {$old['surname']}! You are now registered. You can now mark your attendance.");
-    header('Location: register.php');
-    exit;
+      ];
+      save_data('pending_registrations', $pending);
+      flash('ok', "Thank you, {$old['firstname']} {$old['surname']}. Your registration is waiting for administrator approval.");
+      header('Location: register.php');
+      exit;
+    }
   }
 }
 
@@ -47,9 +84,10 @@ include __DIR__ . '/includes/header.php';
     <div class="field"><label for="firstname">First name</label>
       <input type="text" id="firstname" name="firstname" value="<?= h($old['firstname']) ?>" required maxlength="60">
     </div>
+    <div class="field"><label for="middle-name">Middle Name</label><input type="text" id="middle-name" name="middle_name" value="<?= h($old['middle_name']) ?>" required maxlength="60" autocomplete="additional-name"></div>
     <div class="row2 registration-meta">
       <div class="field"><label for="date">Date of registration</label>
-        <input type="date" id="date" name="date" value="<?= h($old['date']) ?>" required>
+        <input type="text" id="date" value="<?= h(date('F j, Y')) ?>" readonly aria-readonly="true">
       </div>
       <div class="field"><label>Gender</label>
         <div class="seg">
@@ -57,6 +95,23 @@ include __DIR__ . '/includes/header.php';
           <label><input type="radio" name="gender" value="F" <?= $old['gender'] === 'F' ? 'checked' : '' ?>><span>Female (F)</span></label>
         </div>
       </div>
+    </div>
+    <div class="field"><label for="birthday">Birthday</label><input type="date" id="birthday" name="birthday" value="<?= h($old['birthday']) ?>" required autocomplete="bday"></div>
+    <div class="row2">
+      <div class="field"><label for="cell-leader">Cell Leader</label><select id="cell-leader" name="cell_leader" required>
+          <option value="">Select a Cell Leader</option><?php foreach ($cellLeaders as $leader): ?><option value="<?= h($leader) ?>" <?= $old['cell_leader'] === $leader ? 'selected' : '' ?>><?= h($leader) ?></option><?php endforeach; ?>
+        </select></div>
+      <div class="field"><label for="network-leader">Network Leader</label><select id="network-leader" name="network_leader" required><option value="">Select a Network Leader</option><?php foreach ($networkLeaders as $leader): ?><option value="<?= h($leader) ?>" <?= $old['network_leader'] === $leader ? 'selected' : '' ?>><?= h($leader) ?></option><?php endforeach; ?></select></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="community">Community</label><select id="community" name="community" required>
+          <option value="">Select a Community</option><?php foreach ($communities as $community): ?><option value="<?= h($community) ?>" <?= $old['community'] === $community ? 'selected' : '' ?>><?= h($community) ?></option><?php endforeach; ?>
+        </select></div>
+      <div class="field"><label for="phone">Phone Number</label><input type="tel" id="phone" name="phone" value="<?= h($old['phone']) ?>" required maxlength="20" autocomplete="tel" placeholder="e.g. +63 912 345 6789"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="messenger">FB Messenger Link</label><input type="url" id="messenger" name="messenger" value="<?= h($old['messenger']) ?>" required maxlength="300" placeholder="https://m.me/yourname"></div>
+      <div class="field"><label for="email">Email Address</label><input type="email" id="email" name="email" value="<?= h($old['email']) ?>" required maxlength="160" autocomplete="email"></div>
     </div>
     <button class="btn block" type="submit">Register</button>
     <p class="hint">Only registered members are counted in attendance.</p>
