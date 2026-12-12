@@ -2,19 +2,22 @@
 require_once __DIR__ . '/includes/functions.php';
 
 if (isset($_GET['logout'])) {
-    unset($_SESSION['admin']);
-    flash('ok', 'You have been signed out.');
-    header('Location: admin-login.php');
-    exit;
+  unset($_SESSION['admin']);
+  flash('ok', 'You have been signed out.');
+  header('Location: admin-login.php');
+  exit;
 }
-if (is_admin()) { header('Location: admin.php'); exit; }
+if (is_admin()) {
+  header('Location: admin.php');
+  exit;
+}
 
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    session_regenerate_id(true);
-    $_SESSION['admin'] = true;
-    header('Location: admin.php');
-    exit;
+  session_regenerate_id(true);
+  $_SESSION['admin'] = true;
+  header('Location: admin.php');
+  exit;
 }
 
 $page_title = 'Admin Sign-In';
@@ -29,9 +32,11 @@ include __DIR__ . '/includes/header.php';
     <h2>Admin Login</h2>
     <form method="post" autocomplete="off">
       <div class="field"><label for="username">User name</label>
-        <input type="text" id="username" name="username" placeholder="admin"></div>
+        <input type="text" id="username" name="username" placeholder="admin">
+      </div>
       <div class="field"><label for="password">Password</label>
-        <input type="password" id="password" name="password" placeholder="••••••••"></div>
+        <input type="password" id="password" name="password" placeholder="••••••••">
+      </div>
       <button class="btn block" type="submit">Sign In</button>
       <p class="hint">Prototype mode: no credentials are required. Just press Sign In.</p>
     </form>
