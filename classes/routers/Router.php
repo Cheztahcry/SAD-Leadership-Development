@@ -83,6 +83,54 @@ class Router
             return;
         }
 
+        if ($path === '/class-sessions' && $method === 'GET') {
+            $handler = new ClassSessionHandler();
+            $handler->listSessions();
+            return;
+        }
+
+        if ($path === '/class-sessions/create' && $method === 'POST') {
+            $handler = new ClassSessionHandler();
+            $handler->addSession();
+            return;
+        }
+
+        if ($path === '/class-sessions/update' && $method === 'POST') {
+            $handler = new ClassSessionHandler();
+            $handler->editSession();
+            return;
+        }
+
+        if ($path === '/class-sessions/delete' && $method === 'POST') {
+            $handler = new ClassSessionHandler();
+            $handler->removeSession();
+            return;
+        }
+
+        if ($path === '/lessons' && $method === 'GET') {
+            $handler = new LessonHandler();
+            $handler->listLessons();
+            return;
+        }
+
+        if ($path === '/lessons/create' && $method === 'POST') {
+            $handler = new LessonHandler();
+            $handler->addLesson();
+            return;
+        }
+
+        if ($path === '/lessons/update' && $method === 'POST') {
+            $handler = new LessonHandler();
+            $handler->editLesson();
+            return;
+        }
+
+        if ($path === '/lessons/delete' && $method === 'POST') {
+            $handler = new LessonHandler();
+            $handler->removeLesson();
+            return;
+        }
+
         http_response_code(404);
         echo "404 Not Found — Received: {$method} {$path}";
     }
