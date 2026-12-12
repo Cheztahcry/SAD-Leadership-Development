@@ -62,11 +62,10 @@ foreach ($attendance as $d => $ids) $marks[$d]['count'] = count($ids);
 
 $recent = $members;
 usort($recent, fn($a, $b) => strcmp($b['registered'], $a['registered']) ?: $b['id'] <=> $a['id']);
-$recent = array_slice($recent, 0, 6);
 $ldStudents = load_data('leadership_students');
+$ldBatches = load_data('batches');
 $recentEnrollees = $ldStudents;
 usort($recentEnrollees, fn($a, $b) => strcmp($b['enrolled'], $a['enrolled']) ?: $b['id'] <=> $a['id']);
-$recentEnrollees = array_slice($recentEnrollees, 0, 6);
 
 $presentToday = count($attendance[date('Y-m-d')] ?? []);
 $upcomingCount = count(array_filter($events, fn($e) => $e['date'] >= date('Y-m-d')));
@@ -121,21 +120,26 @@ include __DIR__ . '/includes/header.php';
       <div><small>MEMBERS</small><h2>Recent Members</h2></div>
       <a href="register.php">View all <span>&rsaquo;</span></a>
     </div>
-    <div class="panel-search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
-      <input type="search" id="memberSearch" placeholder="Search members...">
+    <div class="panel-filters member-filters">
+      <label class="panel-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+        <span class="sr-only">Search by name or surname</span><input type="search" id="memberSearch" placeholder="Name or surname...">
+      </label>
+      <label class="filter-control sort-control"><span>Registration date</span><select id="memberSort"><option value="desc">DESC · Newest first</option><option value="asc">ASC · Oldest first</option></select></label>
+      <label class="filter-control"><span>Gender</span><select id="memberGender"><option value="all">All genders</option><option value="m">Male</option><option value="f">Female</option></select></label>
+      <label class="filter-control"><span>Registration month</span><input type="month" id="memberMonth"></label>
     </div>
     <div class="member-list">
       <?php foreach ($recent as $m): ?>
         <?php $initials = strtoupper(substr($m['firstname'], 0, 1) . substr($m['surname'], 0, 1)); ?>
-        <article class="member-row" data-name="<?= h(strtolower($m['firstname'] . ' ' . $m['surname'])) ?>">
+        <article class="member-row" data-name="<?= h(strtolower($m['firstname'] . ' ' . $m['surname'])) ?>" data-gender="<?= h(strtolower($m['gender'])) ?>" data-date="<?= h($m['registered']) ?>">
           <div class="initial <?= strtolower($m['gender']) ?>"><?= h($initials) ?></div>
           <div class="member-name"><strong><?= h($m['firstname'] . ' ' . $m['surname']) ?></strong><span>Registered <?= h(date('M j, Y', strtotime($m['registered']))) ?></span></div>
           <span class="gender <?= strtolower($m['gender']) ?>"><?= h($m['gender']) ?></span>
           <button class="row-menu" type="button" aria-label="Member options">•••</button>
         </article>
       <?php endforeach; ?>
-      <?php if (!$recent): ?><p class="empty-note">No members yet.</p><?php endif; ?>
+      <?php if (!$recent): ?><p class="empty-note">No members yet.</p><?php else: ?><p class="empty-note search-empty" hidden>No members match your filters.</p><?php endif; ?>
     </div>
   </div>
 
@@ -144,20 +148,23 @@ include __DIR__ . '/includes/header.php';
       <div><small>LEADERSHIP DEVELOPMENT</small><h2>Recent Enrollees</h2></div>
       <a href="leadership.php">View register <span>&rsaquo;</span></a>
     </div>
-    <div class="panel-search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
-      <input type="search" id="enrolleeSearch" placeholder="Search enrollees...">
+    <div class="panel-filters enrollee-filters">
+      <label class="panel-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+        <span class="sr-only">Search enrollee names</span><input type="search" id="enrolleeSearch" placeholder="Search by name...">
+      </label>
+      <label class="filter-control"><span>Batch</span><select id="enrolleeBatch"><option value="">All batches</option><?php foreach ($ldBatches as $batch): ?><option value="<?= (int)$batch['id'] ?>"><?= h($batch['name']) ?></option><?php endforeach; ?></select></label>
     </div>
     <div class="member-list">
       <?php foreach ($recentEnrollees as $student): ?>
         <?php $parts = preg_split('/\s+/', trim($student['name'])); $initials = strtoupper(substr($parts[0] ?? '', 0, 1) . substr(end($parts) ?: '', 0, 1)); ?>
-        <article class="member-row" data-name="<?= h(strtolower($student['name'])) ?>">
+        <article class="member-row" data-name="<?= h(strtolower($student['name'])) ?>" data-batch="<?= (int)$student['batch_id'] ?>">
           <div class="initial f"><?= h($initials) ?></div>
           <div class="member-name"><strong><?= h($student['name']) ?></strong><span>Registered <?= h(date('M j, Y', strtotime($student['enrolled']))) ?></span></div>
           <span class="batch"><?= h(catalog_name('batches', (int)$student['batch_id'])) ?></span>
         </article>
       <?php endforeach; ?>
-      <?php if (!$recentEnrollees): ?><p class="empty-note">No Leadership Development enrollees yet.</p><?php endif; ?>
+      <?php if (!$recentEnrollees): ?><p class="empty-note">No Leadership Development enrollees yet.</p><?php else: ?><p class="empty-note search-empty" hidden>No enrollees match your filters.</p><?php endif; ?>
     </div>
   </div>
 
@@ -228,17 +235,48 @@ include __DIR__ . '/includes/header.php';
 
 <script>
 (function () {
-  var searchMap = [['memberSearch', 'recent'], ['enrolleeSearch', 'recent-enrollees']];
-  searchMap.forEach(function (item) {
-    var input = document.getElementById(item[0]);
-    if (!input) return;
-    input.addEventListener('input', function () {
-      var query = input.value.trim().toLowerCase();
-      document.querySelectorAll('#' + item[1] + ' .member-row').forEach(function (row) {
-        row.hidden = !row.dataset.name.includes(query);
+  function wireFilters(options) {
+    var panel = document.getElementById(options.panel);
+    var textInput = document.getElementById(options.text);
+    if (!panel || !textInput) return;
+    var rows = Array.prototype.slice.call(panel.querySelectorAll('.member-row'));
+    var empty = panel.querySelector('.search-empty');
+    var controls = options.controls.map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    function filterRows() {
+      var query = textInput.value.trim().toLocaleLowerCase();
+      var active = Boolean(query) || controls.some(function (control) { return Boolean(control.value); });
+      if (options.gender) {
+        var sort = document.getElementById('memberSort').value;
+        rows.sort(function (a, b) {
+          return sort === 'asc' ? a.dataset.date.localeCompare(b.dataset.date) : b.dataset.date.localeCompare(a.dataset.date);
+        });
+        rows.forEach(function (row) { row.parentNode.appendChild(row); });
+      }
+      var shown = 0;
+      rows.forEach(function (row) {
+        var matches = !query || row.dataset.name.includes(query);
+        if (options.gender) {
+          var gender = document.getElementById('memberGender').value;
+          matches = matches && (gender === 'all' || row.dataset.gender === gender);
+          var month = document.getElementById('memberMonth').value;
+          matches = matches && (!month || row.dataset.date.slice(0, 7) === month);
+        }
+        if (options.batch) {
+          var batch = document.getElementById('enrolleeBatch').value;
+          matches = matches && (!batch || row.dataset.batch === batch);
+        }
+        row.hidden = !matches;
+        if (!row.hidden) shown++;
       });
+      if (empty) empty.hidden = !active || shown > 0;
+    }
+    [textInput].concat(controls).forEach(function (control) {
+      control.addEventListener(control.tagName === 'SELECT' || control.type === 'date' || control.type === 'month' ? 'change' : 'input', filterRows);
     });
-  });
+    filterRows();
+  }
+  wireFilters({ panel: 'recent', text: 'memberSearch', controls: ['memberGender', 'memberMonth', 'memberSort'], gender: true });
+  wireFilters({ panel: 'recent-enrollees', text: 'enrolleeSearch', controls: ['enrolleeBatch'], batch: true });
   var toggle = document.getElementById('toggleEventForm'), editor = document.getElementById('eventEditor');
   if (toggle && editor) toggle.addEventListener('click', function () { editor.classList.toggle('open'); });
 })();

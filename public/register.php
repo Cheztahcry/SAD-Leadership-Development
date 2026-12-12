@@ -36,18 +36,18 @@ include __DIR__ . '/includes/header.php';
   <h2>Member Registration</h2>
   <?php if ($error): ?><div class="alert err"><?= h($error) ?></div><?php endif; ?>
   <form method="post" autocomplete="off">
-    <div class="row2">
-      <div class="field"><label for="surname">Surname</label>
-        <input type="text" id="surname" name="surname" value="<?= h($old['surname']) ?>" required maxlength="60"></div>
-      <div class="field"><label for="firstname">First name</label>
-        <input type="text" id="firstname" name="firstname" value="<?= h($old['firstname']) ?>" required maxlength="60"></div>
-    </div>
-    <div class="field"><label for="date">Date of registration</label>
-      <input type="date" id="date" name="date" value="<?= h($old['date']) ?>" required></div>
-    <div class="field"><label>Gender</label>
-      <div class="seg">
-        <label><input type="radio" name="gender" value="M" <?= $old['gender'] === 'M' ? 'checked' : '' ?> required><span>Male (M)</span></label>
-        <label><input type="radio" name="gender" value="F" <?= $old['gender'] === 'F' ? 'checked' : '' ?>><span>Female (F)</span></label>
+    <div class="field"><label for="surname">Surname</label>
+      <input type="text" id="surname" name="surname" value="<?= h($old['surname']) ?>" required maxlength="60"></div>
+    <div class="field"><label for="firstname">First name</label>
+      <input type="text" id="firstname" name="firstname" value="<?= h($old['firstname']) ?>" required maxlength="60"></div>
+    <div class="row2 registration-meta">
+      <div class="field"><label for="date">Date of registration</label>
+        <input type="date" id="date" name="date" value="<?= h($old['date']) ?>" required></div>
+      <div class="field"><label>Gender</label>
+        <div class="seg">
+          <label><input type="radio" name="gender" value="M" <?= $old['gender'] === 'M' ? 'checked' : '' ?> required><span>Male (M)</span></label>
+          <label><input type="radio" name="gender" value="F" <?= $old['gender'] === 'F' ? 'checked' : '' ?>><span>Female (F)</span></label>
+        </div>
       </div>
     </div>
     <button class="btn block" type="submit">Register</button>

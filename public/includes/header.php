@@ -34,7 +34,7 @@ $flash = take_flash();
         </a>
       <?php endforeach; ?>
     </nav>
-    <div class="quick-access"><small>Quick Access</small><a href="register.php"><i></i>Enroll a Member</a><a href="attendance.php"><i></i>Attendance Session</a><a href="leadership.php"><i></i>Leadership Register</a></div>
+  
     <div class="side-foot">
       <?php if (is_admin()): ?>
         <div class="who"><span class="avatar">A</span><span><strong>Administrator</strong><small>Signed in</small></span></div>
