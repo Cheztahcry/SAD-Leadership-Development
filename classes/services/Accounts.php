@@ -28,4 +28,25 @@ class Accounts extends Database {
             return false;
         }
     }
+    public function signIn(string $username, string $password): bool
+    {
+        try {
+            $stmt = $this->pdo->prepare("SELECT * FROM admin_signin(:p_username::VARCHAR)");
+            $stmt->bindValue(':p_username', $username, PDO::PARAM_STR);
+            $stmt->execute();
+
+            $admin = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$admin || !password_verify($password, $admin['password_hash'])) {
+                return false;
+            }
+            session_regenerate_id(true);
+            $_SESSION['admin_id']   = $admin['admin_id'];
+            $_SESSION['admin_name'] = $admin['first_name'] . ' ' . $admin['last_name'];
+            return true;
+        } catch (PDOException $e) {
+            error_log("Sign-in error: " . $e->getMessage());
+            return false;
+        }
+    }
 }
