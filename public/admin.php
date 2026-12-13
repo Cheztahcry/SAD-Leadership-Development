@@ -673,11 +673,11 @@ include __DIR__ . '/includes/header.php';
   </div>
   <div class="selected-date"><small>SELECTED DATE</small><strong><?= h(date('l, F j', strtotime($selected))) ?></strong></div>
   <div class="att-layout dashboard-attendance">
-    <div><?= render_calendar($ym, $selected, 'admin.php', $marks, '#attendance') ?></div>
+    <div><?= render_calendar($ym, $selected, 'admin.php', $marks, '#') ?></div>
     <div>
       <?php foreach ($byDate[$selected] ?? [] as $e): ?><p class="hint">Event: <strong><?= h($e['title']) ?></strong> · <?= h(fmt_time($e['time'])) ?></p><?php endforeach; ?>
-      <form method="post" action="admin.php?m=<?= h($ym) ?>&d=<?= h($selected) ?>#attendance">
-        <input type="hidden" name="action" value="save_attendance">
+      <form method="post" action="admin.php?m=<?= h($ym) ?>&d=<?= h($selected) ?>#">
+        <input type="hidden" name="action" value="save_">
         <input type="hidden" name="d" value="<?= h($selected) ?>">
         <div class="check-list dashboard-check-list">
           <?php foreach ($members as $m): ?>

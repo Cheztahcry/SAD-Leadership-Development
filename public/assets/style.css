@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&display=swap');
+
 :root {
   color-scheme: light;
   --ink: #0f1110;
@@ -4066,4 +4068,167 @@ body.ld-folder-mode [hidden] {
   .upcoming-card .event-list strong {
     font-size: 14px;
   }
+}
+
+/* Solwin Harvest visual refresh: calm colors, readable type, and generous spacing. */
+:root {
+  --ink: #17241b;
+  --muted: #536158;
+  --green: #176b36;
+  --green-dark: #0d4f27;
+  --green-soft: #e7f2e9;
+  --gold: #d6a72a;
+  --paper: #f8f7f2;
+  --white: #fff;
+  --line: #d9dfd8;
+  --soft: #eef1eb;
+  --shadow: 0 10px 30px rgba(23, 36, 27, .06);
+}
+
+body {
+  background: #eeede7;
+  color: var(--ink);
+  font: 16px/1.65 Manrope, "Segoe UI", Arial, sans-serif;
+}
+
+h1, h2, h3, .hero h2, .calendar-card .cal-head strong {
+  font-family: Newsreader, Georgia, serif;
+}
+
+.app {
+  width: min(1600px, calc(100% - 40px));
+  margin: 20px auto;
+  background: var(--paper);
+  border-color: rgba(255,255,255,.85);
+  border-radius: 24px;
+}
+
+.sidebar {
+  background: #fff;
+  border-color: var(--line);
+}
+
+.sidebar nav { gap: 10px; }
+.sidebar nav a, .feedback-nav-button {
+  min-height: 52px;
+  gap: 14px;
+  padding-inline: 15px;
+  font-size: 15px;
+  border-radius: 12px;
+}
+
+.content {
+  gap: 28px;
+  padding: clamp(26px, 4vw, 52px);
+}
+
+.home-page .content { gap: 32px; }
+
+.topbar {
+  min-height: 82px;
+  background: rgba(255,255,255,.96);
+  border-color: var(--line);
+}
+
+.titles h1 { font-size: clamp(24px, 2.4vw, 32px); }
+.titles p, .foot { font-size: 14px; }
+
+.card {
+  padding: 30px;
+  border-color: var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.card h2 { margin-bottom: 20px; }
+.card p, .about-copy li, .ministry-card p { font-size: 16px; line-height: 1.7; }
+
+.btn {
+  min-height: 50px;
+  padding-inline: 20px;
+  border-color: var(--green-dark);
+  border-radius: 11px;
+  background: var(--green-dark);
+  font-size: 15px;
+}
+
+.btn.ghost { border-color: var(--green); }
+
+.field { gap: 8px; margin-bottom: 18px; }
+.field label, .hint, .empty-note, .alert { font-size: 14px; }
+input, select, textarea, .field input, .field select {
+  min-height: 48px;
+  border-color: var(--line);
+  font-size: 15px;
+}
+
+th, td { padding: 15px 13px; font-size: 14px; }
+th { font-size: 12px; }
+
+.grid-home, .admin-grid, .att-layout, .stats, .quick, .event-list-modern,
+.about-layout, .ministry-grid { gap: 22px; }
+
+.hero {
+  min-height: 420px;
+  border-radius: 18px;
+  background: linear-gradient(112deg, #0d4f27, #176b36 72%, #47734f);
+}
+
+.home-page .hero {
+  min-height: 480px;
+  padding: 60px 52px 125px;
+  background: linear-gradient(112deg, #0d4f27, #176b36 72%, #47734f);
+}
+
+.home-page .hero:after, .about-photo:before, .about-photo:after { display: none; }
+.hero h2 { font-size: clamp(42px, 5vw, 66px); line-height: 1.05; }
+.hero p { font-size: 18px; line-height: 1.7; }
+.hero h2 em { color: #f0d27a; }
+.hero-pillars { border: 1px solid var(--line); border-radius: 14px; }
+.hero-pillars a { min-height: 72px; padding: 14px 18px; }
+.hero-pillars b { font-size: 14px; }
+.hero-pillars small { font-size: 12px; }
+
+.about-photo {
+  min-height: 340px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #e7eee5;
+}
+
+.about-copy h2, .section-heading h2 { font-size: clamp(28px, 3vw, 40px); line-height: 1.15; }
+.about-copy ul { padding-left: 22px; line-height: 1.9; }
+.ministry-card { min-height: 190px; padding: 24px; border-color: var(--line); border-radius: 16px; }
+.ministry-card strong { font-size: 18px; }
+.calendar-card, .upcoming-card { padding: 30px; }
+.calendar-card h2, .upcoming-card h2 { font-size: 30px; }
+.calendar-card .cal-cell { min-height: 52px; }
+.upcoming-card .event-list li { min-height: 96px; padding: 17px; }
+.community-stats { padding: 28px; border-radius: 18px; }
+
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .app { width: 100%; margin: 0; border-radius: 0; }
+  .content, .home-page .content { gap: 20px; padding: 20px; }
+  .card, .calendar-card, .upcoming-card { padding: 22px; }
+  .home-page .hero { min-height: 490px; padding: 34px 26px 132px; }
+  .hero h2 { font-size: clamp(38px, 9vw, 52px); }
+  .hero p { font-size: 16px; }
+  .grid-home, .admin-grid, .att-layout, .stats, .quick,
+  .event-list-modern, .about-layout, .ministry-grid { gap: 16px; }
+  .hero-pillars { left: 16px; width: calc(100% - 32px); }
+  .hero-pillars a { grid-template-columns: 1fr; justify-items: center; gap: 2px; padding: 10px 6px; text-align: center; }
+  .hero-pillars a>span { grid-row: auto; }
+}
+
+@media (max-width: 480px) {
+  .content, .home-page .content { gap: 16px; padding: 16px; }
+  .card, .calendar-card, .upcoming-card { padding: 18px; }
+  .btn { min-height: 48px; }
+  th, td { padding: 12px 10px; }
 }
