@@ -6,124 +6,195 @@ namespace Routers;
 use Handlers\AccountHandler;
 use Handlers\FacilitatorsHandler;
 use Handlers\EventHandler;
+use Handlers\MemberHandler;
+use Handlers\BatchHandler;
+use Handlers\ClassSessionHandler;
+use Handlers\LessonHandler;
 
 class Router
 {
-    public function dispatch(string $path, string$method): void
+    public function dispatch(string $path, string $method): void
     {
-        if ($path === '/signup' &&$method === 'GET') {
+        if ($path === '/signup' && $method === 'GET') {
             require_once dirname(__DIR__, 2) . '/public/signup.php';
             return;
         }
 
-        if ($path === '/signup' &&$method === 'POST') {
-            $handler = new AccountHandler();$handler->check_admin_account();
+        if ($path === '/signup' && $method === 'POST') {
+            $handler = new AccountHandler();
+            $handler->check_admin_account();
             return;
         }
 
-        if ($path === '/signin' &&$method === 'GET') {
+        if ($path === '/signin' && $method === 'GET') {
             require_once dirname(__DIR__, 2) . '/public/signin.php';
             return;
         }
 
-        if ($path === '/signin' &&$method === 'POST') {
-            $handler = new AccountHandler();$handler->login_admin_account();
+        if ($path === '/signin' && $method === 'POST') {
+            $handler = new AccountHandler();
+            $handler->login_admin_account();
             return;
         }
 
-        if ($path === '/logout' &&$method === 'GET') {
-            $handler = new AccountHandler();$handler->logout();
+        if ($path === '/logout' && $method === 'GET') {
+            $handler = new AccountHandler();
+            $handler->logout();
             return;
         }
 
-        if ($path === '/dashboard' &&$method === 'GET') {
+        if ($path === '/dashboard' && $method === 'GET') {
             AccountHandler::requireAdmin();
             echo "Welcome, " . htmlspecialchars($_SESSION['admin_name']) . " | <a href='/index.php/logout'>Logout</a>";
             return;
         }
 
-        if ($path === '/leaders/create' &&$method === 'POST') {
-            $handler = new FacilitatorsHandler();$handler->createNetworkLeader();
+        if ($path === '/leaders/create' && $method === 'POST') {
+            $handler = new FacilitatorsHandler();
+            $handler->createNetworkLeader();
             return;
         }
 
-        if ($path === '/teachers/create' &&$method === 'POST') {
-            $handler = new FacilitatorsHandler();$handler->createTeacher();
+        if ($path === '/teachers/create' && $method === 'POST') {
+            $handler = new FacilitatorsHandler();
+            $handler->createTeacher();
             return;
         }
 
-        if ($path === '/events' &&$method === 'GET') {
-            $handler = new EventHandler();$handler->getEvents();
+        if ($path === '/network-leaders' && $method === 'GET') {
+            $handler = new MemberHandler();
+            $handler->getNetworkLeaders();
             return;
         }
 
-        if ($path === '/events/create' &&$method === 'POST') {
-            $handler = new EventHandler();$handler->addEvent();
+        if ($path === '/members' && $method === 'GET') {
+            $handler = new MemberHandler();
+            $handler->getMembers();
             return;
         }
 
-        if ($path === '/events/delete' &&$method === 'POST') {
-            $handler = new EventHandler();$handler->deleteEvent();
+        if ($path === '/members/create' && $method === 'POST') {
+            $handler = new MemberHandler();
+            $handler->createMember();
             return;
         }
 
-        if ($path === '/batches' &&$method === 'GET') {
-            $handler = new BatchHandler();$handler->listBatches();
+        if ($path === '/members/update' && $method === 'POST') {
+            $handler = new MemberHandler();
+            $handler->updateMember();
             return;
         }
 
-        if ($path === '/batches/create' &&$method === 'POST') {
-            $handler = new BatchHandler();$handler->addBatch();
+        if ($path === '/members/delete' && $method === 'POST') {
+            $handler = new MemberHandler();
+            $handler->deleteMember();
             return;
         }
 
-        if ($path === '/batches/update' &&$method === 'POST') {
-            $handler = new BatchHandler();$handler->editBatch();
+        if ($path === '/events' && $method === 'GET') {
+            $handler = new EventHandler();
+            $handler->getEvents();
             return;
         }
 
-        if ($path === '/batches/delete' &&$method === 'POST') {
-            $handler = new BatchHandler();$handler->removeBatch();
+        if ($path === '/events/create' && $method === 'POST') {
+            $handler = new EventHandler();
+            $handler->addEvent();
             return;
         }
 
-        if ($path === '/class-sessions' &&$method === 'GET') {
-            $handler = new ClassSessionHandler();$handler->listSessions();
+        if ($path === '/events/delete' && $method === 'POST') {
+            $handler = new EventHandler();
+            $handler->deleteEvent();
             return;
         }
 
-        if ($path === '/class-sessions/create' &&$method === 'POST') {
-            $handler = new ClassSessionHandler();$handler->addSession();
+        if ($path === '/batches' && $method === 'GET') {
+            $handler = new BatchHandler();
+            $handler->listBatches();
             return;
         }
 
-        if ($path === '/class-sessions/update' &&$method === 'POST') {
-            $handler = new ClassSessionHandler();$handler->editSession();
+        if ($path === '/batches/create' && $method === 'POST') {
+            $handler = new BatchHandler();
+            $handler->addBatch();
             return;
         }
 
-        if ($path === '/class-sessions/delete' &&$method === 'POST') {
-            $handler = new ClassSessionHandler();$handler->removeSession();
+        if ($path === '/batches/update' && $method === 'POST') {
+            $handler = new BatchHandler();
+            $handler->editBatch();
             return;
         }
 
-        if ($path === '/lessons' &&$method === 'GET') {
-            $handler = new LessonHandler();$handler->listLessons();
+        if ($path === '/batches/delete' && $method === 'POST') {
+            $handler = new BatchHandler();
+            $handler->removeBatch();
             return;
         }
 
-        if ($path === '/lessons/create' &&$method === 'POST') {
-            $handler = new LessonHandler();$handler->addLesson();
+        if ($path === '/class-sessions' && $method === 'GET') {
+            $handler = new ClassSessionHandler();
+            $handler->listSessions();
             return;
         }
 
-        if ($path === '/lessons/update' &&$method === 'POST') {
-            $handler = new LessonHandler();$handler->editLesson();
+        if ($path === '/class-sessions/create' && $method === 'POST') {
+            $handler = new ClassSessionHandler();
+            $handler->addSession();
             return;
         }
 
-        if ($path === '/lessons/delete' &&$method === 'POST') {
-            $handler = new LessonHandler();$handler->removeLesson();
+        if ($path === '/class-sessions/update' && $method === 'POST') {
+            $handler = new ClassSessionHandler();
+            $handler->editSession();
+            return;
+        }
+
+        if ($path === '/class-sessions/delete' && $method === 'POST') {
+            $handler = new ClassSessionHandler();
+            $handler->removeSession();
+            return;
+        }
+
+        if ($path === '/lessons' && $method === 'GET') {
+            $handler = new LessonHandler();
+            $handler->listLessons();
+            return;
+        }
+
+        if ($path === '/lessons/create' && $method === 'POST') {
+            $handler = new LessonHandler();
+            $handler->addLesson();
+            return;
+        }
+
+        if ($path === '/lessons/update' && $method === 'POST') {
+            $handler = new LessonHandler();
+            $handler->editLesson();
+            return;
+        }
+
+        if ($path === '/lessons/delete' && $method === 'POST') {
+            $handler = new LessonHandler();
+            $handler->removeLesson();
+            return;
+        }
+        if ($path === '/members/pending' && $method === 'GET') {
+            $handler = new MemberHandler();
+            $handler->getPendingMembers();
+            return;
+        }
+
+        if ($path === '/members/approve' && $method === 'POST') {
+            $handler = new MemberHandler();
+            $handler->approveMember();
+            return;
+        }
+
+        if ($path === '/members/reject' && $method === 'POST') {
+            $handler = new MemberHandler();
+            $handler->rejectMember();
             return;
         }
 
