@@ -33,8 +33,12 @@ class Lessons extends DataBase
     public function getAll(): array
     {
         try {
-            $stmt = $this->pdo->query("SELECT * FROM get_all_lessons()");
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $stmt = $this->pdo->query(
+                "SELECT lesson_id, lesson_no, lesson_title
+                FROM lessons
+                ORDER BY lesson_no ASC"
+            );
+            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         } catch (PDOException $e) {
             error_log("Fetch lessons error: " . $e->getMessage());
             return [];

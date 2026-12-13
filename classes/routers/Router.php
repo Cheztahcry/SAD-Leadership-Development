@@ -4,12 +4,13 @@ declare(strict_types=1);
 namespace Routers;
 
 use Handlers\AccountHandler;
-use Handlers\FacilitatorsHandler;
+use Handlers\FacilitatorHandler;
 use Handlers\EventHandler;
 use Handlers\MemberHandler;
 use Handlers\BatchHandler;
 use Handlers\ClassSessionHandler;
 use Handlers\LessonHandler;
+
 
 class Router
 {
@@ -50,13 +51,13 @@ class Router
         }
 
         if ($path === '/leaders/create' && $method === 'POST') {
-            $handler = new FacilitatorsHandler();
+            $handler = new FacilitatorHandler();
             $handler->createNetworkLeader();
             return;
         }
 
         if ($path === '/teachers/create' && $method === 'POST') {
-            $handler = new FacilitatorsHandler();
+            $handler = new FacilitatorHandler();
             $handler->createTeacher();
             return;
         }
@@ -195,6 +196,65 @@ class Router
         if ($path === '/members/reject' && $method === 'POST') {
             $handler = new MemberHandler();
             $handler->rejectMember();
+            return;
+        }
+
+        // Network Leaders
+        if ($path === '/network-leaders' && $method === 'GET') {
+            (new FacilitatorHandler())->getNetworkLeaders();
+            return;
+        }
+        if ($path === '/network-leaders/create' && $method === 'POST') {
+            (new FacilitatorHandler())->createNetworkLeader();
+            return;
+        }
+        if ($path === '/network-leaders/update' && $method === 'POST') {
+            (new FacilitatorHandler())->updateNetworkLeader();
+            return;
+        }
+        if ($path === '/network-leaders/delete' && $method === 'POST') {
+            (new FacilitatorHandler())->deleteNetworkLeader();
+            return;
+        }
+
+        // Teachers
+        if ($path === '/teachers' && $method === 'GET') {
+            (new FacilitatorHandler())->getTeachers();
+            return;
+        }
+        if ($path === '/teachers/create' && $method === 'POST') {
+            (new FacilitatorHandler())->createTeacher();
+            return;
+        }
+        if ($path === '/teachers/update' && $method === 'POST') {
+            (new FacilitatorHandler())->updateTeacher();
+            return;
+        }
+        if ($path === '/teachers/delete' && $method === 'POST') {
+            (new FacilitatorHandler())->deleteTeacher();
+            return;
+        }
+        if ($path === '/class-sessions' && $method === 'GET') {
+            $handler = new ClassSessionHandler();
+            $handler->listSessions();
+            return;
+        }
+
+        if ($path === '/class-sessions/create' && $method === 'POST') {
+            $handler = new ClassSessionHandler();
+            $handler->addSession();
+            return;
+        }
+
+        if ($path === '/class-sessions/update' && $method === 'POST') {
+            $handler = new ClassSessionHandler();
+            $handler->editSession();
+            return;
+        }
+
+        if ($path === '/class-sessions/delete' && $method === 'POST') {
+            $handler = new ClassSessionHandler();
+            $handler->removeSession();
             return;
         }
 

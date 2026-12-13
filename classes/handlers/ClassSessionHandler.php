@@ -20,14 +20,14 @@ class ClassSessionHandler
 
     public function addSession(): void
     {
-        AccountHandler::requireAdminJson();
         header('Content-Type: application/json');
 
         $teacherId    = filter_var($_POST['teacher_id'] ?? null, FILTER_VALIDATE_INT);
         $lessonId     = filter_var($_POST['lesson_id'] ?? null, FILTER_VALIDATE_INT);
         $batchId      = filter_var($_POST['batch_id'] ?? null, FILTER_VALIDATE_INT);
-        $classDate    = trim($_POST['class_date'] ?? '');
-        $deliveryMode = trim($_POST['delivery_mode'] ?? '');
+        $classDate    = trim((string)($_POST['class_date'] ?? ''));
+        $deliveryMode = trim((string)($_POST['delivery_mode'] ?? ''));
+        $roomType     = $deliveryMode === 'Onsite' ? trim((string)($_POST['room_type'] ?? '')) : '';
 
         if (
             $teacherId === false || $teacherId < 1 ||
@@ -45,7 +45,7 @@ class ClassSessionHandler
         }
 
         $service = new ClassSessions();
-        if (!$service->create($teacherId, $classDate, $deliveryMode, $lessonId, $batchId)) {
+        if (!$service->create($teacherId, $classDate, $deliveryMode, $lessonId, $batchId, $roomType)) {
             http_response_code(500);
             echo json_encode(['success' => false, 'message' => 'Failed to create class session. Check that teacher, lesson, and batch IDs exist.']);
             return;
@@ -56,15 +56,15 @@ class ClassSessionHandler
 
     public function editSession(): void
     {
-        AccountHandler::requireAdminJson();
         header('Content-Type: application/json');
 
         $classId      = filter_var($_POST['class_id'] ?? null, FILTER_VALIDATE_INT);
         $teacherId    = filter_var($_POST['teacher_id'] ?? null, FILTER_VALIDATE_INT);
         $lessonId     = filter_var($_POST['lesson_id'] ?? null, FILTER_VALIDATE_INT);
         $batchId      = filter_var($_POST['batch_id'] ?? null, FILTER_VALIDATE_INT);
-        $classDate    = trim($_POST['class_date'] ?? '');
-        $deliveryMode = trim($_POST['delivery_mode'] ?? '');
+        $classDate    = trim((string)($_POST['class_date'] ?? ''));
+        $deliveryMode = trim((string)($_POST['delivery_mode'] ?? ''));
+        $roomType     = $deliveryMode === 'Onsite' ? trim((string)($_POST['room_type'] ?? '')) : '';
 
         if (
             $classId === false || $classId < 1 ||
@@ -83,7 +83,7 @@ class ClassSessionHandler
         }
 
         $service = new ClassSessions();
-        if (!$service->update($classId, $teacherId, $classDate, $deliveryMode, $lessonId, $batchId)) {
+        if (!$service->update($classId, $teacherId, $classDate, $deliveryMode, $lessonId, $batchId, $roomType)) {
             http_response_code(500);
             echo json_encode(['success' => false, 'message' => 'Failed to update class session.']);
             return;
@@ -94,7 +94,6 @@ class ClassSessionHandler
 
     public function removeSession(): void
     {
-        AccountHandler::requireAdminJson();
         header('Content-Type: application/json');
 
         $classId = filter_var($_POST['class_id'] ?? null, FILTER_VALIDATE_INT);

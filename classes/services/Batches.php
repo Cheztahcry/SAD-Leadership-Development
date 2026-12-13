@@ -38,8 +38,12 @@ class Batches extends DataBase
     public function getAll(): array
     {
         try {
-            $stmt = $this->pdo->query("SELECT * FROM get_all_batches()");
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $stmt = $this->pdo->query(
+                "SELECT batch_id, batch_name, ld_level_no, is_enrollment_open
+                 FROM batches
+                 ORDER BY is_enrollment_open DESC, batch_id ASC"
+            );
+            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         } catch (PDOException $e) {
             error_log("Fetch batches error: " . $e->getMessage());
             return [];
@@ -82,4 +86,3 @@ class Batches extends DataBase
         }
     }
 }
-?>
