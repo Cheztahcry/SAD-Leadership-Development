@@ -160,7 +160,7 @@ button,
   align-items: center;
   gap: 13px;
   padding: 0 13px;
-  border: 0;
+  border: 1px solid #0b5421;
   border-radius: 14px;
   background: transparent;
   color: #68736b;
@@ -319,7 +319,7 @@ h2 {
   gap: 8px;
   min-height: 42px;
   padding: 0 17px;
-  border: 0;
+  border: 1px solid #0b5421;
   border-radius: 12px;
   background: var(--green);
   color: white;
@@ -358,7 +358,7 @@ button:disabled {
 }
 
 .btn.ghost {
-  border: 1px solid var(--line);
+  border: 1.5px solid #778177;
   background: transparent;
   color: var(--ink);
   box-shadow: none;
@@ -1266,7 +1266,7 @@ th {
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--line);
+  border: 1.5px solid #879187;
   border-radius: 11px;
   background: #fff;
   color: var(--ink);
@@ -2827,7 +2827,7 @@ td {
 }
 
 .member-edit-form .field > span {
-  color: var(--muted);
+  color: #4f594f;
   font-size: 12px;
   font-weight: 700;
 }
@@ -2854,6 +2854,42 @@ td {
     grid-template-columns: 1fr;
     padding: 16px;
   }
+}
+
+/* Consistent, high contrast controls and keyboard focus throughout the site. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select,
+textarea {
+  border: 1.5px solid #7d887d !important;
+  color: #171b17;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #666f66;
+  opacity: 1;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--green);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+.btn:focus-visible {
+  outline: 3px solid rgba(17, 106, 42, .55);
+  outline-offset: 2px;
+}
+
+button:not(.btn) {
+  border: 1px solid #707a70;
+}
+
+.field label {
+  color: #4f594f;
 }
 
 .pending-table-wrap::-webkit-scrollbar,
@@ -3103,6 +3139,14 @@ td {
 }
 
 .session-management-layout #session-register {
+  grid-row: 1;
+}
+
+.session-management-layout #create-session {
+  grid-row: 2;
+}
+
+.session-management-layout #session-register {
   width: 100%;
 }
 
@@ -3218,6 +3262,83 @@ td {
 #enroll-student,
 #class-session-management {
   scroll-margin-top: 100px;
+}
+
+.enrollment-list-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.enrollment-list-tools label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.enrollment-member-list {
+  max-height: 360px;
+  margin-bottom: 16px;
+  overflow-y: auto;
+  border: 1px solid #a0aaa0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.enrollment-member-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e1e5e0;
+  cursor: pointer;
+}
+
+.enrollment-member-row:last-child {
+  border-bottom: 0;
+}
+
+.enrollment-member-row:hover {
+  background: #f3f8f3;
+}
+
+.enrollment-member-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.enrollment-member-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.enrollment-member-row > small {
+  color: #525d52;
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .enrollment-member-row {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+
+  .enrollment-member-row > small {
+    grid-column: 2;
+    margin-top: -6px;
+    text-align: left;
+  }
 }
 
 body.ld-folder-mode [hidden] {

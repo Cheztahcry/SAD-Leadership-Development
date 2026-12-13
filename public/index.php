@@ -123,7 +123,9 @@ include __DIR__ . '/includes/header.php';
 <footer class="home-footer" id="contact">
   <div class="footer-brand"><img src="assets/church-logo.png" alt="">
     <div><strong><?= h(CHURCH_NAME) ?></strong>
-      <p>Loving God. Loving people. Making a difference.</p>
+      <p>Love God Love people Winsols and make disciples.<br>
+        Sunday Worship service 8 AM
+      </p>
     </div>
   </div>
   <div><small>Quick Links</small><a href="index.php">Home</a><a href="register.php">Register</a><a href="leadership.php">Leadership Development</a><a href="#events">Events</a></div>

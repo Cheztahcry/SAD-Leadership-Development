@@ -4,28 +4,68 @@ $students = load_data('leadership_students');
 $batches = load_data('batches');
 $registeredMembers = load_data('members');
 usort($registeredMembers, fn($a, $b) => strcasecmp($a['surname'] . $a['firstname'], $b['surname'] . $b['firstname']));
+$enrollmentTokenKey = 'leadership_enroll_csrf';
+if (empty($_SESSION[$enrollmentTokenKey])) $_SESSION[$enrollmentTokenKey] = bin2hex(random_bytes(32));
 $query = clean($_GET['q'] ?? '');
 $sessionQuery = clean($_GET['session_q'] ?? '');
 $filterEnabled = isset($_GET['filter']);
 $batchFilter = (is_admin() && !$filterEnabled) ? 0 : (int)($_GET['batch'] ?? 0);
 
 if (is_admin() && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'enroll') {
-    $memberId = (int)($_POST['member_id'] ?? 0);
-    $registeredMember = null;
-    foreach ($registeredMembers as $member) if ((int)$member['id'] === $memberId) { $registeredMember = $member; break; }
-    $name = $registeredMember ? clean(implode(' ', array_filter([$registeredMember['firstname'] ?? '', $registeredMember['middle_name'] ?? '', $registeredMember['surname'] ?? '']))) : '';
+    $csrfToken = (string)($_POST['csrf_token'] ?? '');
+    $selectedIds = array_values(array_unique(array_filter(array_map('intval', $_POST['member_ids'] ?? []), fn($id) => $id > 0)));
     $batchId = (int)($_POST['batch_id'] ?? 0);
     $validBatch = in_array($batchId, array_map(fn($b) => (int)$b['id'], $batches), true);
-    if (!$registeredMember) flash('err', 'Only registered members can be enrolled in Leadership Development.');
+    if (!hash_equals((string)$_SESSION[$enrollmentTokenKey], $csrfToken)) flash('err', 'Your session expired. Please refresh the page and try again.');
+    elseif (!$selectedIds) flash('err', 'Select at least one registered member.');
     elseif (!$validBatch) flash('err', 'Choose a valid batch.');
-    elseif (!valid_person_name($name)) flash('err', 'Student names can only contain letters, spaces, apostrophes, periods, and hyphens.');
     else {
-        $students[] = ['id' => new_id($students), 'member_id' => $memberId, 'name' => $name, 'batch_id' => $batchId, 'enrolled' => date('Y-m-d')];
-        save_data('leadership_students', $students);
-        flash('ok', 'Student enrolled in Leadership Development.');
+        $memberMap = [];
+        foreach ($registeredMembers as $member) $memberMap[(int)$member['id']] = $member;
+        $invalidSelection = array_diff($selectedIds, array_keys($memberMap));
+        $enrolledCount = 0;
+        $updatedCount = 0;
+        if ($invalidSelection) {
+            flash('err', 'Some selected accounts are not registered members. No enrollments were changed.');
+        } else {
+            foreach ($selectedIds as $memberId) {
+                $member = $memberMap[$memberId];
+                $name = clean(implode(' ', array_filter([$member['firstname'] ?? '', $member['middle_name'] ?? '', $member['surname'] ?? ''])));
+                if (!valid_person_name($name)) continue;
+                $studentIndex = null;
+                foreach ($students as $index => $student) {
+                    $sameMember = (int)($student['member_id'] ?? 0) === $memberId;
+                    $sameLegacyName = empty($student['member_id']) && norm((string)($student['name'] ?? '')) === norm($name);
+                    if ($sameMember || $sameLegacyName) { $studentIndex = $index; break; }
+                }
+                if ($studentIndex === null) {
+                    $students[] = ['id' => new_id($students), 'member_id' => $memberId, 'name' => $name, 'batch_id' => $batchId, 'enrolled' => date('Y-m-d')];
+                    $enrolledCount++;
+                } else {
+                    $students[$studentIndex]['member_id'] = $memberId;
+                    $students[$studentIndex]['name'] = $name;
+                    $students[$studentIndex]['batch_id'] = $batchId;
+                    $updatedCount++;
+                }
+            }
+            if ($enrolledCount || $updatedCount) {
+                save_data('leadership_students', $students);
+                $message = $enrolledCount . ' student(s) enrolled';
+                if ($updatedCount) $message .= ' and ' . $updatedCount . ' existing enrollment(s) assigned to the selected batch';
+                flash('ok', $message . '.');
+            } else {
+                flash('err', 'No valid member names were found in the selection.');
+            }
+        }
     }
-    header('Location: leadership.php');
+    header('Location: leadership.php#enroll-student');
     exit;
+}
+
+$studentByMemberId = [];
+foreach ($students as $student) {
+    if (!empty($student['member_id'])) $studentByMemberId[(int)$student['member_id']] = $student;
+    elseif (!empty($student['name'])) $studentByMemberId['name:' . norm((string)$student['name'])] = $student;
 }
 
 $filtered = array_values(array_filter($students, function ($student) use ($query, $batchFilter) {
@@ -68,11 +108,18 @@ include __DIR__ . '/includes/header.php';
       <h2>Enroll a Student</h2>
 
 
-        <p class="hint">Pumili muna ng registered student. Pagkatapos, maaari nang piliin ang batch na kanyang papasukan.</p>
-        <form method="post" id="enroll-student-form"><input type="hidden" name="action" value="enroll">
-          <div class="field"><label for="student-name">1. Registered student</label><select id="student-name" name="member_id" required><option value="">Select a registered member</option><?php foreach ($registeredMembers as $member): ?><option value="<?= (int)$member['id'] ?>"><?= h(implode(' ', array_filter([$member['firstname'] ?? '', $member['middle_name'] ?? '', $member['surname'] ?? '']))) ?></option><?php endforeach; ?></select></div>
-          <div class="field"><label for="batch-id">2. Batch</label><select id="batch-id" name="batch_id" required disabled aria-describedby="batch-select-hint"><option value="">Choose a student first</option><?php foreach ($batches as $batch): ?><option value="<?= (int)$batch['id'] ?>"><?= h($batch['name']) ?></option><?php endforeach; ?></select><small id="batch-select-hint" class="hint">Select a student to enable batch selection.</small></div>
-          <button class="btn" id="enroll-student-submit" type="submit" disabled>Enroll Student</button>
+        <p class="hint">Pumili ng isa o higit pang registered users, pagkatapos ay italaga sila sa napiling batch.</p>
+        <form method="post" id="enroll-student-form"><input type="hidden" name="action" value="enroll"><input type="hidden" name="csrf_token" value="<?= h($_SESSION[$enrollmentTokenKey]) ?>">
+          <div class="field"><label for="member-list-search">Registered users</label><input type="search" id="member-list-search" placeholder="Search registered users" autocomplete="off"><small class="hint" id="selected-member-count" aria-live="polite">0 users selected</small></div>
+          <div class="enrollment-list-tools"><label><input type="checkbox" id="select-visible-members"> Select all visible</label><span><?= count($registeredMembers) ?> registered users</span></div>
+          <div class="enrollment-member-list" id="enrollment-member-list">
+            <?php foreach ($registeredMembers as $member): $memberId = (int)$member['id']; $memberName = clean(implode(' ', array_filter([$member['firstname'] ?? '', $member['middle_name'] ?? '', $member['surname'] ?? '']))); $existingEnrollment = $studentByMemberId[$memberId] ?? $studentByMemberId['name:' . norm($memberName)] ?? null; ?>
+              <label class="enrollment-member-row" data-member-name="<?= h(norm($memberName)) ?>"><input type="checkbox" name="member_ids[]" value="<?= $memberId ?>"><span class="enrollment-member-name"><?= h($memberName) ?></span><small><?= $existingEnrollment ? 'Currently ' . h(catalog_name('batches', (int)$existingEnrollment['batch_id'])) : 'Not enrolled' ?></small></label>
+            <?php endforeach; ?>
+            <?php if (!$registeredMembers): ?><p class="empty-note">No registered members are available.</p><?php endif; ?>
+          </div>
+          <div class="field"><label for="batch-id">Assign selected users to batch</label><select id="batch-id" name="batch_id" required><option value="">Choose a batch</option><?php foreach ($batches as $batch): ?><option value="<?= (int)$batch['id'] ?>"><?= h($batch['name']) ?></option><?php endforeach; ?></select></div>
+          <button class="btn" id="enroll-student-submit" type="submit" disabled>Assign Batch to Selected Users</button>
         </form>
         <?php if (!$registeredMembers): ?><p class="hint">Register a member first before enrolling them in Leadership Development.</p><?php endif; ?>
     </div>
@@ -157,22 +204,38 @@ include __DIR__ . '/includes/header.php';
   (function() {
     var enrollForm = document.getElementById('enroll-student-form');
     if (enrollForm) {
-      var memberSelect = document.getElementById('student-name');
       var batchSelect = document.getElementById('batch-id');
       var enrollButton = document.getElementById('enroll-student-submit');
-      var batchHint = document.getElementById('batch-select-hint');
+      var memberSearch = document.getElementById('member-list-search');
+      var memberList = document.getElementById('enrollment-member-list');
+      var selectVisible = document.getElementById('select-visible-members');
+      var selectedCount = document.getElementById('selected-member-count');
+      var memberRows = Array.prototype.slice.call(memberList.querySelectorAll('.enrollment-member-row'));
 
-      function updateEnrollmentStep() {
-        var hasMember = memberSelect.value !== '';
-        batchSelect.disabled = !hasMember;
-        if (!hasMember) batchSelect.value = '';
-        batchHint.textContent = hasMember ? 'Choose the batch for this student.' : 'Select a student to enable batch selection.';
-        enrollButton.disabled = !hasMember || batchSelect.value === '';
+      function updateEnrollmentControls() {
+        var selected = memberList.querySelectorAll('input[name="member_ids[]"]:checked').length;
+        var visibleRows = memberRows.filter(function(row) { return !row.hidden; });
+        var checkedVisible = visibleRows.filter(function(row) { return row.querySelector('input').checked; }).length;
+        selectedCount.textContent = selected + (selected === 1 ? ' user selected' : ' users selected');
+        selectVisible.checked = visibleRows.length > 0 && checkedVisible === visibleRows.length;
+        selectVisible.indeterminate = checkedVisible > 0 && checkedVisible < visibleRows.length;
+        enrollButton.disabled = selected === 0 || batchSelect.value === '';
       }
 
-      memberSelect.addEventListener('change', updateEnrollmentStep);
-      batchSelect.addEventListener('change', updateEnrollmentStep);
-      updateEnrollmentStep();
+      memberSearch.addEventListener('input', function() {
+        var query = memberSearch.value.trim().toLocaleLowerCase();
+        memberRows.forEach(function(row) { row.hidden = !row.dataset.memberName.toLocaleLowerCase().includes(query); });
+        updateEnrollmentControls();
+      });
+      memberList.addEventListener('change', updateEnrollmentControls);
+      batchSelect.addEventListener('change', updateEnrollmentControls);
+      selectVisible.addEventListener('change', function() {
+        memberRows.forEach(function(row) {
+          if (!row.hidden) row.querySelector('input').checked = selectVisible.checked;
+        });
+        updateEnrollmentControls();
+      });
+      updateEnrollmentControls();
     }
 
     var folderNav = document.querySelector('.ld-folders');
