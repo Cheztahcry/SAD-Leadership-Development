@@ -12,8 +12,8 @@
     <form id="feedbackForm" enctype="multipart/form-data">
       <input type="hidden" name="csrf_token" value="<?= h($_SESSION['feedback_csrf'] ?? '') ?>">
       <div class="feedback-name-grid">
+        <label class="field"><span>Firstname</span><input type="text" name="firstname" required maxlength="80" autocomplete="given-name"></label>
         <label class="field"><span>Surname</span><input type="text" name="surname" required maxlength="80" autocomplete="family-name"></label>
-        <label class="field"><span>Last name</span><input type="text" name="last_name" required maxlength="80" autocomplete="additional-name"></label>
       </div>
       <label class="field"><span>Feedback type</span><select name="type" required><option value="">Select one</option><option value="Suggestion">Suggestion</option><option value="Complaint">Complaint</option><option value="Feedback">Feedback</option><option value="Request">Request</option></select></label>
       <label class="field"><span>Section</span><select name="section" required><option value="">Select a section</option><option value="Home Page">Home Page</option><option value="Registration Page">Registration Page</option><option value="Leadership Development Page">Leadership Development Page</option></select></label>
@@ -47,7 +47,7 @@
       if (open) {
         lastFocusedElement = document.activeElement;
         feedbackStatus.textContent = '';
-        window.setTimeout(function() { feedbackForm.querySelector('[name="surname"]').focus(); }, 0);
+        window.setTimeout(function() { feedbackForm.querySelector('[name="firstname"]').focus(); }, 0);
       } else if (lastFocusedElement) {
         lastFocusedElement.focus();
       }

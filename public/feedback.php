@@ -18,8 +18,8 @@ if (empty($_SESSION['feedback_csrf']) || !hash_equals((string)$_SESSION['feedbac
     feedback_response(403, ['success' => false, 'message' => 'Your form session expired. Refresh the page and try again.']);
 }
 
+$firstName = clean((string)($_POST['firstname'] ?? ''));
 $surname = clean((string)($_POST['surname'] ?? ''));
-$lastName = clean((string)($_POST['last_name'] ?? ''));
 $type = (string)($_POST['type'] ?? '');
 $section = (string)($_POST['section'] ?? '');
 $message = trim(strip_tags(str_replace(["\r\n", "\r"], "\n", (string)($_POST['message'] ?? ''))));
@@ -29,8 +29,8 @@ $wordCount = preg_match_all('/\S+/u', $message);
 $types = ['Suggestion', 'Complaint', 'Feedback',"Request"];
 $sections = ['Home Page', 'Registration Page', 'Leadership Development Page'];
 
-if ($surname === '' || $lastName === '' || !valid_person_name($surname) || !valid_person_name($lastName)) {
-    feedback_response(422, ['success' => false, 'message' => 'Enter a valid surname and last name using letters, spaces, apostrophes, periods, or hyphens.']);
+if ($firstName === '' || $surname === '' || !valid_person_name($firstName) || !valid_person_name($surname)) {
+    feedback_response(422, ['success' => false, 'message' => 'Enter a valid first name and surname using letters, spaces, apostrophes, periods, or hyphens.']);
 }
 if (!in_array($type, $types, true) || !in_array($section, $sections, true) || $message === '') {
     feedback_response(422, ['success' => false, 'message' => 'Complete all required feedback fields.']);
@@ -73,8 +73,8 @@ $feedbackEntries = json_decode($existingFeedback ?: '[]', true);
 if (!is_array($feedbackEntries)) $feedbackEntries = [];
 $feedbackEntries[] = [
     'id' => new_id($feedbackEntries),
+    'firstname' => $firstName,
     'surname' => $surname,
-    'last_name' => $lastName,
     'type' => $type,
     'section' => $section,
     'message' => $message,

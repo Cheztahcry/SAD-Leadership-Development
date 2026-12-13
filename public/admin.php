@@ -383,7 +383,7 @@ include __DIR__ . '/includes/header.php';
           <?php foreach ($feedbackEntries as $entry): $isDone = ($entry['status'] ?? '') === 'done'; ?>
             <tr class="<?= $isDone ? 'feedback-done' : '' ?>">
               <td><span class="tag"><?= h($entry['type'] ?? 'Feedback') ?></span></td>
-              <td><?= h(trim(($entry['surname'] ?? '') . ' ' . ($entry['last_name'] ?? ''))) ?></td>
+              <td><?= h(trim((isset($entry['firstname']) ? $entry['firstname'] : ($entry['surname'] ?? '')) . ' ' . (isset($entry['firstname']) ? ($entry['surname'] ?? '') : ($entry['last_name'] ?? '')))) ?></td>
               <td><?= h($entry['section'] ?? '') ?></td>
               <td class="feedback-message-cell"><?= nl2br(h($entry['message'] ?? '')) ?></td>
               <td><?php if (!empty($entry['photo'])): ?><a href="data/feedback-uploads/<?= rawurlencode(basename($entry['photo'])) ?>" target="_blank" rel="noopener noreferrer">View photo</a><?php else: ?>—<?php endif; ?></td>
