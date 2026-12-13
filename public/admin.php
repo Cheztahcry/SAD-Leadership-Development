@@ -424,6 +424,7 @@ include __DIR__ . '/includes/header.php';
             <th>Middle Name</th>
             <th>Last Name</th>
             <th>Birthday</th>
+            <th>Date of Registration</th>
             <th>Cell Leader</th>
             <th>Network Leader</th>
             <th>Community</th>
@@ -533,6 +534,7 @@ include __DIR__ . '/includes/header.php';
             <th>Middle Name</th>
             <th>Last Name</th>
             <th>Birthday</th>
+            <th>Date of Registration</th>
             <th>Cell Leader</th>
             <th>Network Leader</th>
             <th>Community</th>
@@ -544,7 +546,7 @@ include __DIR__ . '/includes/header.php';
         </thead>
         <tbody id="memberSearchResults">
           <tr>
-            <td colspan="11">Loading approved members...</td>
+            <td colspan="12">Loading approved members...</td>
           </tr>
         </tbody>
       </table>
@@ -801,7 +803,7 @@ include __DIR__ . '/includes/header.php';
       if (!payload.records.length) {
         var emptyRow = document.createElement('tr');
         var emptyCell = document.createElement('td');
-        emptyCell.colSpan = 11;
+        emptyCell.colSpan = 12;
         emptyCell.className = 'empty-note';
         emptyCell.textContent = 'No Results Found';
         emptyRow.appendChild(emptyCell);
@@ -810,20 +812,20 @@ include __DIR__ . '/includes/header.php';
         payload.records.forEach(function(member) {
           var row = document.createElement('tr');
           var columns = [
-            member.firstname, member.middle_name, member.surname, displayDate(member.birthday),
+            member.firstname, member.middle_name, member.surname, displayDate(member.birthday), displayDate(member.registered),
             member.cell_leader, member.network_leader, member.community, member.phone,
             member.email, member.messenger
           ];
           columns.forEach(function(value, index) {
             var cell = document.createElement('td');
-            if (index === 9 && value && /^https?:\/\//i.test(value)) {
+            if (index === 10 && value && /^https?:\/\//i.test(value)) {
               var link = document.createElement('a');
               link.href = value;
               link.target = '_blank';
               link.rel = 'noopener noreferrer';
               highlightText(link, value, query);
               cell.appendChild(link);
-            } else if (index === 8 && value) {
+            } else if (index === 9 && value) {
               var emailLink = document.createElement('a');
               emailLink.href = 'mailto:' + value;
               highlightText(emailLink, value, query);
@@ -885,7 +887,7 @@ include __DIR__ . '/includes/header.php';
         resultsBody.replaceChildren();
         var errorRow = document.createElement('tr');
         var errorCell = document.createElement('td');
-        errorCell.colSpan = 11;
+        errorCell.colSpan = 12;
         errorCell.className = 'empty-note';
         errorCell.textContent = 'Unable to load member records. Please try again.';
         errorRow.appendChild(errorCell);

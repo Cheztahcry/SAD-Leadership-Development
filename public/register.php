@@ -5,6 +5,8 @@ $old = ['surname' => '', 'firstname' => '', 'middle_name' => '', 'birthday' => '
 $cellLeaders = ['LD 1', 'LD 2', 'LD 3','LD 4'];
 $networkLeaders = ['Network Leader 1', 'Network Leader 2', 'Network Leader 3'];
 $communities = ['Kid', 'Teen', 'Young Adult', 'Woman', 'Man'];
+$communityPrefill = clean($_GET['community'] ?? '');
+if (in_array($communityPrefill, $communities, true)) $old['community'] = $communityPrefill;
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -71,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $page_title = 'Register';
 $active = 'register';
+$bodyClass = 'register-page';
 $subtitle = 'Become a registered member of ' . CHURCH_NAME;
 $suppressFlash = isset($_GET['submitted']);
 include __DIR__ . '/includes/header.php';

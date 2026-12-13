@@ -71,16 +71,7 @@ $filtered = array_values(array_filter($students, fn($student) => !$batchFilter |
 usort($filtered, fn($a, $b) => strcasecmp($a['name'], $b['name']));
 $sessions = load_data('class_sessions');
 usort($sessions, fn($a, $b) => strcmp($a['class_date'], $b['class_date']));
-$filteredSessions = array_values(array_filter($sessions, function ($session) use ($sessionQuery) {
-  if ($sessionQuery === '') return true;
-  $searchable = [
-    catalog_name('batches', (int)$session['batch_id']),
-    catalog_name('teachers', (int)$session['teacher_id']),
-    catalog_name('lessons', (int)$session['lesson_id']),
-  ];
-  foreach ($searchable as $value) if (stripos($value, $sessionQuery) !== false) return true;
-  return false;
-}));
+$filteredSessions = $sessions;
 $page_title = 'Leadership Development';
 $active = 'leadership';
 $subtitle = is_admin() ? 'Leadership Development student register and class sessions' : 'View the scheduled Leadership Development classes';
@@ -176,7 +167,7 @@ include __DIR__ . '/includes/header.php';
 </section>
 <section class="card session-list" id="scheduled-sessions" data-folder-name="Scheduled Class Sessions">
   <div class="toolbar">
-    <h2>Scheduled Class Sessions</h2><span class="tag"><?= count($filteredSessions) ?> sessions</span>
+    <h2>Scheduled Class Sessions</h2><span class="tag" id="session-result-count"><?= count($filteredSessions) ?> sessions</span>
   </div>
   <form class="filter-bar session-filter" method="get" action="leadership.php#scheduled-sessions">
     <div class="field"><label for="session-search">Find a session</label><input id="session-search" type="search" name="session_q" value="<?= h($sessionQuery) ?>" placeholder="Batch number, teacher, or lesson number"></div>
@@ -195,14 +186,14 @@ include __DIR__ . '/includes/header.php';
             <th>Room Type</th>
           </tr>
         </thead>
-        <tbody><?php foreach ($filteredSessions as $session): ?><tr>
+        <tbody><?php foreach ($filteredSessions as $session): $sessionSearchText = implode(' ', [catalog_name('lessons', (int)$session['lesson_id']), catalog_name('teachers', (int)$session['teacher_id']), catalog_name('batches', (int)$session['batch_id']), date('M j, Y', strtotime($session['class_date'])), (string)$session['delivery_mode'], (string)($session['room_type'] ?? '')]); ?><tr data-session-search-row data-session-search="<?= h($sessionSearchText) ?>">
               <td><?= h(catalog_name('lessons', (int)$session['lesson_id'])) ?></td>
               <td><?= h(catalog_name('teachers', (int)$session['teacher_id'])) ?></td>
               <td><span class="batch"><?= h(catalog_name('batches', (int)$session['batch_id'])) ?></span></td>
               <td><?= h(date('M j, Y', strtotime($session['class_date']))) ?></td>
               <td><?= h($session['delivery_mode']) ?></td>
               <td><?= h($session['room_type'] ?? '—') ?></td>
-            </tr><?php endforeach; ?></tbody>
+            </tr><?php endforeach; ?><?php if ($filteredSessions): ?><tr id="session-search-empty" hidden><td colspan="6" class="empty-note">No scheduled sessions match your search.</td></tr><?php endif; ?></tbody>
       </table>
     </div><?php elseif ($sessions): ?><p class="empty-note">No scheduled sessions match “<?= h($sessionQuery) ?>”.</p><?php else: ?><p class="empty-note">No class sessions have been scheduled yet.</p><?php endif; ?>
 </section>
@@ -224,6 +215,26 @@ include __DIR__ . '/includes/header.php';
       }
       studentSearch.addEventListener('input', filterStudentRows);
       filterStudentRows();
+    }
+
+    var sessionSearch = document.getElementById('session-search');
+    var sessionRows = Array.prototype.slice.call(document.querySelectorAll('[data-session-search-row]'));
+    var sessionSearchEmpty = document.getElementById('session-search-empty');
+    var sessionResultCount = document.getElementById('session-result-count');
+    if (sessionSearch) {
+      function filterSessionRows() {
+        var query = sessionSearch.value.trim().toLocaleLowerCase();
+        var visibleCount = 0;
+        sessionRows.forEach(function(row) {
+          var matches = row.dataset.sessionSearch.toLocaleLowerCase().includes(query);
+          row.hidden = !matches;
+          if (matches) visibleCount++;
+        });
+        if (sessionSearchEmpty) sessionSearchEmpty.hidden = visibleCount > 0;
+        if (sessionResultCount) sessionResultCount.textContent = visibleCount + (visibleCount === 1 ? ' session' : ' sessions');
+      }
+      sessionSearch.addEventListener('input', filterSessionRows);
+      filterSessionRows();
     }
 
     var enrollForm = document.getElementById('enroll-student-form');
