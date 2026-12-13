@@ -6,7 +6,7 @@
 <div class="feedback-backdrop" id="feedbackBackdrop" hidden>
   <section class="feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle" aria-describedby="feedbackDescription">
     <div class="feedback-dialog-heading">
-      <div><small>WE VALUE YOUR VOICE</small><h2 id="feedbackTitle">Send Feedback</h2><p id="feedbackDescription">Tell us about a suggestion, complaint, or other feedback.</p></div>
+      <div><small>WE VALUE YOUR VOICE</small><h2 id="feedbackTitle">Send Feedback</h2><p id="feedbackDescription">Tell us about a suggestion, complaint, request, or other feedback.</p></div>
       <button type="button" class="feedback-close" id="closeFeedback" aria-label="Close feedback form">&times;</button>
     </div>
     <form id="feedbackForm" enctype="multipart/form-data">
@@ -15,7 +15,7 @@
         <label class="field"><span>Surname</span><input type="text" name="surname" required maxlength="80" autocomplete="family-name"></label>
         <label class="field"><span>Last name</span><input type="text" name="last_name" required maxlength="80" autocomplete="additional-name"></label>
       </div>
-      <label class="field"><span>Feedback type</span><select name="type" required><option value="">Select one</option><option value="Suggestion">Suggestion</option><option value="Complaint">Complaint</option><option value="Feedback">Feedback</option></select></label>
+      <label class="field"><span>Feedback type</span><select name="type" required><option value="">Select one</option><option value="Suggestion">Suggestion</option><option value="Complaint">Complaint</option><option value="Feedback">Feedback</option><option value="Request">Request</option></select></label>
       <label class="field"><span>Section</span><select name="section" required><option value="">Select a section</option><option value="Home Page">Home Page</option><option value="Registration Page">Registration Page</option><option value="Leadership Development Page">Leadership Development Page</option></select></label>
       <label class="field"><span>Message</span><textarea name="message" id="feedbackMessage" rows="5" required placeholder="Write your suggestion, complaint, or feedback (up to 500 words)."></textarea><small class="feedback-word-count" id="feedbackWordCount">0 / 500 words</small></label>
       <label class="field"><span>Photo attachment <small>(optional, JPG, PNG, or WebP, up to 5 MB)</small></span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>

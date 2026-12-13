@@ -59,14 +59,6 @@ $flash = take_flash();
           <h1><?= h($page_title ?? 'Home') ?></h1>
           <p><?= h($subtitle) ?></p>
         </div>
-
-        <div class="top-actions">
-          <?php if (is_admin()): ?>
-            <a class="btn dark small" href="admin.php">Dashboard</a>
-          <?php else: ?>
-            <a class="btn dark small" href="admin-login.php">Admin Sign-In</a>
-          <?php endif; ?>
-        </div>
       </header>
       <main class="content">
         <?php if ($flash): ?><div class="alert <?= h($flash[0]) ?>"><?= h($flash[1]) ?></div><?php endif; ?>

@@ -2695,6 +2695,7 @@ td {
 .folder-enrollees { --folder-bg: #fbf2e9; --folder-tab-bg: #f4e3d2; }
 .folder-events { --folder-bg: #eef6ef; --folder-tab-bg: #deeddf; }
 .folder-attendance { --folder-bg: #f3f4e9; --folder-tab-bg: #e7e9d5; }
+.folder-feedback { --folder-bg: #f8eff4; --folder-tab-bg: #f0dfe9; }
 
 .dashboard-folder-toolbar {
   display: flex;
@@ -2777,6 +2778,82 @@ td {
 
 .pending-registrations .panel-heading {
   margin-bottom: 13px;
+}
+
+.feedback-message-cell {
+  min-width: 260px;
+  max-width: 440px;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere;
+}
+
+.feedback-status-form,
+.feedback-status-form label {
+  margin: 0;
+}
+
+.feedback-status-form label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.feedback-done {
+  opacity: .68;
+}
+
+.member-edit-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 900px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: #fbfaf6;
+}
+
+.member-edit-intro {
+  max-width: 900px;
+  margin: -2px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.member-edit-form .field {
+  margin: 0;
+}
+
+.member-edit-form .field > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.member-edit-form input,
+.member-edit-form select {
+  min-height: 44px;
+}
+
+.dashboard-panels #edit-member {
+  grid-column: 1 / -1;
+}
+
+.member-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+@media (max-width: 600px) {
+  .member-edit-form {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
 }
 
 .pending-table-wrap::-webkit-scrollbar,
