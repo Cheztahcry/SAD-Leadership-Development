@@ -71,9 +71,7 @@ include __DIR__ . '/includes/header.php';
     <a class="ministry-card" href="register.php"><span class="ministry-icon">♡</span><strong>Women</strong>
       <p>Connected, encouraged, and equipped.</p>
     </a>
-    <a class="ministry-card" href="register.php"><span class="ministry-icon">◎</span><strong>Outreach</strong>
-      <p>Serving our neighbors with compassion.</p>
-    </a>
+  
   </div>
 </section>
 

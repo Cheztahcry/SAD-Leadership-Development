@@ -61,4 +61,4 @@ $flash = take_flash();
         </div>
       </header>
       <main class="content">
-        <?php if ($flash): ?><div class="alert <?= h($flash[0]) ?>"><?= h($flash[1]) ?></div><?php endif; ?>
+        <?php if ($flash && empty($suppressFlash)): ?><div class="alert <?= h($flash[0]) ?>"><?= h($flash[1]) ?></div><?php endif; ?>

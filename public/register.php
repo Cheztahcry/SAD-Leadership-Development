@@ -22,15 +22,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     'messenger' => trim($_POST['messenger'] ?? ''),
     'email' => clean($_POST['email'] ?? ''),
   ];
-  if ($old['surname'] === '' || $old['firstname'] === '' || $old['middle_name'] === '' || $old['birthday'] === '' || $old['gender'] === '' || $old['cell_leader'] === '' || $old['network_leader'] === '' || $old['community'] === '' || $old['phone'] === '' || $old['messenger'] === '' || $old['email'] === '') $error = 'Please complete all required registration information.';
+  if ($old['surname'] === '' || $old['firstname'] === '' || $old['birthday'] === '' || $old['gender'] === '' || $old['cell_leader'] === '' || $old['network_leader'] === '' || $old['community'] === '' || $old['phone'] === '' || $old['messenger'] === '' || $old['email'] === '') $error = 'Please complete all required registration information.';
   elseif (!valid_person_name($old['surname']) || !valid_person_name($old['firstname'])) $error = 'Names can only contain letters, spaces, apostrophes, periods, and hyphens.';
   elseif (!in_array($old['gender'], ['M', 'F'], true)) $error = 'Please select a gender.';
-  elseif (!valid_person_name($old['middle_name'])) $error = 'Middle name can only contain letters, spaces, apostrophes, periods, and hyphens.';
+  elseif ($old['middle_name'] !== '' && !valid_person_name($old['middle_name'])) $error = 'Middle name can only contain letters, spaces, apostrophes, periods, and hyphens.';
   elseif (!in_array($old['network_leader'], $networkLeaders, true)) $error = 'Please choose a valid Network Leader.';
   elseif (!valid_date($old['birthday']) || $old['birthday'] > date('Y-m-d')) $error = 'Please enter a valid birthday that is not in the future.';
   elseif (!in_array($old['cell_leader'], $cellLeaders, true)) $error = 'Please choose a valid Cell Leader.';
   elseif (!in_array($old['community'], $communities, true)) $error = 'Please choose a valid Community.';
-  elseif (!preg_match('/^\+?[0-9][0-9\s().-]{5,19}$/', $old['phone'])) $error = 'Please enter a valid phone number.';
+  elseif (!preg_match('/^[0-9]{11}$/', $old['phone'])) $error = 'Please enter an 11-digit phone number using numbers only.';
   elseif (!preg_match('/^https?:\/\//i', $old['messenger']) || !filter_var($old['messenger'], FILTER_VALIDATE_URL)) $error = 'Please enter a valid FB Messenger link.';
   elseif (!filter_var($old['email'], FILTER_VALIDATE_EMAIL)) $error = 'Please enter a valid email address.';
   elseif (member_name_exists($old['surname'], $old['firstname'])) $error = 'This member is already registered.';
@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       ];
       save_data('pending_registrations', $pending);
       flash('ok', "Thank you, {$old['firstname']} {$old['surname']}. Your registration is waiting for administrator approval.");
-      header('Location: register.php');
+      header('Location: register.php?submitted=1');
       exit;
     }
   }
@@ -72,9 +72,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $page_title = 'Register';
 $active = 'register';
 $subtitle = 'Become a registered member of ' . CHURCH_NAME;
+$suppressFlash = isset($_GET['submitted']);
 include __DIR__ . '/includes/header.php';
+$registrationSuccess = isset($_GET['submitted']) && !empty($flash) && $flash[0] === 'ok';
 ?>
-<div class="card form-wrap">
+<div class="card form-wrap register-form-card" id="registerFormCard" <?= $registrationSuccess ? 'hidden' : '' ?>>
   <h2>Member Registration</h2>
   <?php if ($error): ?><div class="alert err"><?= h($error) ?></div><?php endif; ?>
   <form method="post" autocomplete="off">
@@ -84,7 +86,7 @@ include __DIR__ . '/includes/header.php';
     <div class="field"><label for="firstname">First name</label>
       <input type="text" id="firstname" name="firstname" value="<?= h($old['firstname']) ?>" required maxlength="60">
     </div>
-    <div class="field"><label for="middle-name">Middle Name</label><input type="text" id="middle-name" name="middle_name" value="<?= h($old['middle_name']) ?>" required maxlength="60" autocomplete="additional-name"></div>
+    <div class="field"><label for="middle-name">Middle Name (optional)</label><input type="text" id="middle-name" name="middle_name" value="<?= h($old['middle_name']) ?>" maxlength="60" autocomplete="additional-name"></div>
     <div class="row2 registration-meta">
       <div class="field"><label for="date">Date of registration</label>
         <input type="text" id="date" value="<?= h(date('F j, Y')) ?>" readonly aria-readonly="true">
@@ -107,7 +109,7 @@ include __DIR__ . '/includes/header.php';
       <div class="field"><label for="community">Community</label><select id="community" name="community" required>
           <option value="">Select a Community</option><?php foreach ($communities as $community): ?><option value="<?= h($community) ?>" <?= $old['community'] === $community ? 'selected' : '' ?>><?= h($community) ?></option><?php endforeach; ?>
         </select></div>
-      <div class="field"><label for="phone">Phone Number</label><input type="tel" id="phone" name="phone" value="<?= h($old['phone']) ?>" required maxlength="20" autocomplete="tel" placeholder="e.g. +63 912 345 6789"></div>
+      <div class="field"><label for="phone">Phone Number</label><input type="tel" id="phone" name="phone" value="<?= h($old['phone']) ?>" required maxlength="11" pattern="[0-9]{11}" inputmode="numeric" autocomplete="tel" placeholder="e.g. 09123456789" title="Enter 11 digits only"></div>
     </div>
     <div class="row2">
       <div class="field"><label for="messenger">FB Messenger Link</label><input type="url" id="messenger" name="messenger" value="<?= h($old['messenger']) ?>" required maxlength="300" placeholder="https://m.me/yourname"></div>
@@ -117,4 +119,36 @@ include __DIR__ . '/includes/header.php';
     <p class="hint">Only registered members are counted in attendance.</p>
   </form>
 </div>
+<?php if ($registrationSuccess): ?>
+<div class="registration-success-backdrop" id="registrationSuccessBackdrop">
+  <section class="registration-success-modal" role="dialog" aria-modal="true" aria-labelledby="registrationSuccessTitle" aria-describedby="registrationSuccessMessage">
+    <span class="registration-success-mark" aria-hidden="true">✓</span>
+    <h2 id="registrationSuccessTitle">Thank you for registering!</h2>
+    <p id="registrationSuccessMessage"><?= h($flash[1]) ?></p>
+    <p>You can register another person using the button below.</p>
+    <button class="btn" type="button" id="registerAnother">Register Another</button>
+  </section>
+</div>
+<script>
+  (function() {
+    var button = document.getElementById('registerAnother');
+    var modal = document.getElementById('registrationSuccessBackdrop');
+    var formCard = document.getElementById('registerFormCard');
+    button.addEventListener('click', function() {
+      modal.hidden = true;
+      formCard.hidden = false;
+      formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('surname').focus({ preventScroll: true });
+    });
+  })();
+</script>
+<?php endif; ?>
+<script>
+  (function() {
+    var phone = document.getElementById('phone');
+    if (phone) phone.addEventListener('input', function() {
+      phone.value = phone.value.replace(/\D/g, '').slice(0, 11);
+    });
+  })();
+</script>
 <?php include __DIR__ . '/includes/footer.php'; ?>

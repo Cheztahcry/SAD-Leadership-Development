@@ -1,1 +1,17 @@
-[]
+[
+    {
+        "id": 1,
+        "surname": "Example",
+        "firstname": "lang",
+        "middle_name": "",
+        "birthday": "2014-02-14",
+        "gender": "M",
+        "cell_leader": "LD 2",
+        "network_leader": "Network Leader 3",
+        "community": "Teen",
+        "phone": "11111111111",
+        "messenger": "http:\/\/localhost\/SAD-Leadership-Development\/public\/register.php",
+        "email": "example@gmail.com",
+        "registered": "2026-12-14"
+    }
+]

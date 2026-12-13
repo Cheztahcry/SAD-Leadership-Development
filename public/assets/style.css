@@ -4232,3 +4232,180 @@ textarea:focus-visible, [tabindex]:focus-visible {
   .btn { min-height: 48px; }
   th, td { padding: 12px 10px; }
 }
+
+/* Wrap table content so pages stay within the viewport on small screens. */
+.table-wrap,
+.pending-table-wrap,
+.member-directory-wrap {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.pending-table,
+.member-directory-table {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  table-layout: fixed;
+}
+
+table th,
+table td,
+.pending-table th,
+.pending-table td,
+.member-directory-table th,
+.member-directory-table td {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.feedback-message-cell {
+  min-width: 0;
+  max-width: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.registration-actions { flex-wrap: wrap; }
+.feedback-status-form label { flex-wrap: wrap; }
+
+.feedback-thank-you {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--green-soft);
+  text-align: center;
+}
+
+.feedback-thank-you p {
+  margin-bottom: 20px;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.feedback-thank-you .btn { margin-inline: auto; }
+
+.attendance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.attendance-actions .empty-note { margin: 0; }
+
+#create-session form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 2px 16px;
+  max-width: 920px;
+}
+
+#create-session form .field { min-width: 0; }
+#create-session form .btn { justify-self: start; }
+#student-search-empty[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  #create-session form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  #create-session form { grid-template-columns: 1fr; }
+  .attendance-actions { gap: 12px; }
+}
+
+.register-form-card[hidden],
+.registration-success-backdrop[hidden] { display: none !important; }
+
+.registration-success-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgba(15, 28, 19, .62);
+}
+
+.registration-success-modal {
+  width: min(560px, 100%);
+  padding: clamp(30px, 6vw, 52px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--white);
+  box-shadow: 0 24px 70px rgba(0,0,0,.24);
+  text-align: center;
+}
+
+.registration-success-mark {
+  display: grid;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 18px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.registration-success-modal h2 { margin-bottom: 12px; font-size: clamp(30px, 5vw, 42px); }
+.registration-success-modal p { font-size: 17px; line-height: 1.7; }
+.registration-success-modal .btn { margin-top: 8px; }
+
+.reject-confirm-dialog {
+  width: min(480px, calc(100% - 32px));
+  padding: 30px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--ink);
+  box-shadow: 0 24px 70px rgba(0,0,0,.25);
+}
+
+.reject-confirm-dialog::backdrop { background: rgba(15, 28, 19, .62); }
+.reject-confirm-dialog h2 { margin-bottom: 10px; font-size: 28px; }
+.reject-confirm-dialog p { font-size: 16px; line-height: 1.6; }
+.reject-confirm-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+
+.folder-feedback { position: relative; }
+.folder-notification-dot {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #d52828;
+  box-shadow: 0 0 0 2px rgba(213,40,40,.14);
+}
+
+.event-editor form {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 4px 16px;
+}
+
+.event-editor .event-title-field { grid-column: 1 / -1; }
+.event-editor form > .btn,
+.event-editor form > .btn + .btn { justify-self: start; }
+
+@media (max-width: 760px) {
+  .event-editor form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .event-editor .event-title-field { grid-column: 1 / -1; }
+}
+
+@media (max-width: 480px) {
+  .event-editor form { grid-template-columns: 1fr; }
+  .event-editor .event-title-field { grid-column: auto; }
+  .reject-confirm-dialog { padding: 22px; }
+  .reject-confirm-actions { justify-content: stretch; }
+  .reject-confirm-actions .btn { flex: 1 1 100%; }
+}

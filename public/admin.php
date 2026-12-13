@@ -248,6 +248,7 @@ usort($pendingRegistrations, fn($a, $b) => strcmp($b['registered'] ?? '', $a['re
 $events = load_data('events');
 $feedbackEntries = load_data('feedback');
 usort($feedbackEntries, fn($a, $b) => strcmp($b['submitted'] ?? '', $a['submitted'] ?? '') ?: ((int)($b['id'] ?? 0) <=> (int)($a['id'] ?? 0)));
+$unreadFeedbackCount = count(array_filter($feedbackEntries, fn($entry) => ($entry['status'] ?? 'unread') !== 'done'));
 if (empty($_SESSION['admin_feedback_csrf'])) $_SESSION['admin_feedback_csrf'] = bin2hex(random_bytes(32));
 $attendance = load_data('attendance');
 $byDate = events_by_date($events);
@@ -353,12 +354,17 @@ include __DIR__ . '/includes/header.php';
           <rect x="4" y="3" width="16" height="18" rx="2" />
           <path d="m8 12 2.5 2.5L16 9" />
         </svg></span><strong>Attendance Checklist</strong><span>Record attendance for members</span><small><?= count($presentSel) ?> present <b aria-hidden="true">→</b></small></a>
-    <a class="dashboard-folder folder-feedback" href="#feedback"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <a class="dashboard-folder folder-feedback" href="#feedback"><span class="folder-tab"></span><?php if ($unreadFeedbackCount): ?><span class="folder-notification-dot" role="img" aria-label="<?= $unreadFeedbackCount ?> unread feedback submissions"></span><?php endif; ?><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z" />
         </svg></span><strong>Feedback</strong><span>Review suggestions, complaints, and requests</span><small><?= count($feedbackEntries) ?> submissions <b aria-hidden="true">→</b></small></a>
   </div>
 </section>
 
+
+<div class="dashboard-folder-toolbar" id="dashboardFolderToolbar" hidden>
+  <a class="btn ghost small" href="#dashboard-folders">Back to all folders</a>
+  <span id="activeFolderName"></span>
+</div>
 <section class="card pending-registrations dashboard-folder-content" id="feedback" data-folder-name="Feedback">
   <div class="panel-heading">
     <div><small>USER MESSAGES</small>
@@ -372,6 +378,7 @@ include __DIR__ . '/includes/header.php';
           <tr>
             <th>Type</th>
             <th>Name</th>
+            <th>Email</th>
             <th>Section</th>
             <th>Message</th>
             <th>Attachment</th>
@@ -384,6 +391,7 @@ include __DIR__ . '/includes/header.php';
             <tr class="<?= $isDone ? 'feedback-done' : '' ?>">
               <td><span class="tag"><?= h($entry['type'] ?? 'Feedback') ?></span></td>
               <td><?= h(trim((isset($entry['firstname']) ? $entry['firstname'] : ($entry['surname'] ?? '')) . ' ' . (isset($entry['firstname']) ? ($entry['surname'] ?? '') : ($entry['last_name'] ?? '')))) ?></td>
+              <td><?php if (!empty($entry['email'])): ?><a href="mailto:<?= h($entry['email']) ?>"><?= h($entry['email']) ?></a><?php else: ?>—<?php endif; ?></td>
               <td><?= h($entry['section'] ?? '') ?></td>
               <td class="feedback-message-cell"><?= nl2br(h($entry['message'] ?? '')) ?></td>
               <td><?php if (!empty($entry['photo'])): ?><a href="data/feedback-uploads/<?= rawurlencode(basename($entry['photo'])) ?>" target="_blank" rel="noopener noreferrer">View photo</a><?php else: ?>—<?php endif; ?></td>
@@ -399,10 +407,6 @@ include __DIR__ . '/includes/header.php';
   <?php else: ?><p class="empty-note">Wala pang natatanggap na feedback.</p><?php endif; ?>
 </section>
 
-<div class="dashboard-folder-toolbar" id="dashboardFolderToolbar" hidden>
-  <a class="btn ghost small" href="#dashboard-folders">← All folders</a>
-  <span id="activeFolderName"></span>
-</div>
 
 <section class="card pending-registrations dashboard-folder-content" id="pending-registrations" data-folder-name="Pending Registrations">
   <div class="panel-heading">
@@ -447,7 +451,7 @@ include __DIR__ . '/includes/header.php';
               <td>
                 <div class="registration-actions">
                   <form method="post" action="admin.php#pending-registrations"><input type="hidden" name="action" value="accept_registration"><input type="hidden" name="id" value="<?= (int)$application['id'] ?>"><button class="btn small" type="submit">Accept</button></form>
-                  <form method="post" action="admin.php#pending-registrations" onsubmit="return confirm('Reject this registration request?')"><input type="hidden" name="action" value="reject_registration"><input type="hidden" name="id" value="<?= (int)$application['id'] ?>"><button class="btn small danger" type="submit">Reject</button></form>
+                  <form method="post" action="admin.php#pending-registrations" class="reject-registration-form"><input type="hidden" name="action" value="reject_registration"><input type="hidden" name="id" value="<?= (int)$application['id'] ?>"><button class="btn small danger" type="submit">Reject</button></form>
                 </div>
               </td>
             </tr>
@@ -457,6 +461,15 @@ include __DIR__ . '/includes/header.php';
     </div>
   <?php else: ?><p class="empty-note">There are no registrations waiting for review.</p><?php endif; ?>
 </section>
+
+<dialog class="reject-confirm-dialog" id="rejectConfirmDialog" aria-labelledby="rejectConfirmTitle" aria-describedby="rejectConfirmMessage">
+  <h2 id="rejectConfirmTitle">Reject registration?</h2>
+  <p id="rejectConfirmMessage">Are you sure you want to reject this registration?</p>
+  <div class="reject-confirm-actions">
+    <button class="btn ghost" type="button" id="cancelReject">Cancel</button>
+    <button class="btn danger" type="button" id="confirmReject">Yes, Reject</button>
+  </div>
+</dialog>
 
 <section class="admin-grid dashboard-panels">
   <div class="card panel dashboard-folder-content" id="recent" data-folder-name="Recent Members">
@@ -569,7 +582,7 @@ include __DIR__ . '/includes/header.php';
           </select></label>
         <div class="member-edit-actions"><button type="submit" class="btn">Save Changes</button><a class="btn ghost" href="admin.php#recent">Cancel</a></div>
       </form>
-    <?php else: ?><p class="empty-note">Pumili ng member sa Recent Members para i-edit ang impormasyon.</p><?php endif; ?>
+    <?php else: ?><p class="empty-note">Select a member from Recent Members to edit details.</p><?php endif; ?>
   </section>
 
   <div class="card panel dashboard-folder-content" id="recent-enrollees" data-folder-name="Recent Enrollees">
@@ -624,18 +637,16 @@ include __DIR__ . '/includes/header.php';
       <div><small>MINISTRY SCHEDULE</small>
         <h2><?= $editing ? 'Edit Event' : 'Upcoming Events' ?></h2>
       </div>
-      <button class="text-button" id="toggleEventForm" type="button"><?= $editing ? 'Close editor' : 'Add event +' ?></button>
+      <button class="text-button" id="toggleEventForm" type="button"><?= $editing ? 'Close Add Event' : 'Add Event +' ?></button>
     </div>
     <div class="event-editor <?= $editing ? 'open' : '' ?>" id="eventEditor">
       <form method="post" action="admin.php?m=<?= h($ym) ?>&d=<?= h($selected) ?>#events">
         <input type="hidden" name="action" value="save_event">
         <input type="hidden" name="id" value="<?= $editing ? (int)$editing['id'] : 0 ?>">
         <input type="hidden" name="d" value="<?= h($selected) ?>">
-        <div class="field"><label for="title">Event title</label><input type="text" id="title" name="title" required maxlength="80" value="<?= h($editing['title'] ?? '') ?>"></div>
-        <div class="row2">
-          <div class="field"><label for="edate">Date</label><input type="date" id="edate" name="date" required value="<?= h($editing['date'] ?? $selected) ?>"></div>
-          <div class="field"><label for="etime">Time</label><input type="time" id="etime" name="time" value="<?= h($editing['time'] ?? '09:00') ?>"></div>
-        </div>
+        <div class="field event-title-field"><label for="title">Event title</label><input type="text" id="title" name="title" required maxlength="80" value="<?= h($editing['title'] ?? '') ?>"></div>
+        <div class="field"><label for="edate">Date</label><input type="date" id="edate" name="date" required value="<?= h($editing['date'] ?? $selected) ?>"></div>
+        <div class="field"><label for="etime">Time</label><input type="time" id="etime" name="time" value="<?= h($editing['time'] ?? '09:00') ?>"></div>
         <div class="field"><label for="place">Place</label><select id="place" name="place" required>
             <option value="">Select a place</option><?php foreach ($eventPlaces as $placeOption): ?><option value="<?= h($placeOption) ?>" <?= ($editing['place'] ?? '') === $placeOption ? 'selected' : '' ?>><?= h($placeOption) ?></option><?php endforeach; ?>
           </select></div>
@@ -950,6 +961,23 @@ include __DIR__ . '/includes/header.php';
       editor = document.getElementById('eventEditor');
     if (toggle && editor) toggle.addEventListener('click', function() {
       editor.classList.toggle('open');
+      toggle.textContent = editor.classList.contains('open') ? 'Close Add Event' : 'Add Event +';
+    });
+
+    var rejectDialog = document.getElementById('rejectConfirmDialog');
+    var rejectForm = null;
+    document.querySelectorAll('.reject-registration-form').forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        event.preventDefault();
+        rejectForm = form;
+        rejectDialog.showModal();
+      });
+    });
+    var cancelReject = document.getElementById('cancelReject');
+    var confirmReject = document.getElementById('confirmReject');
+    if (cancelReject) cancelReject.addEventListener('click', function() { rejectDialog.close(); rejectForm = null; });
+    if (confirmReject) confirmReject.addEventListener('click', function() {
+      if (rejectForm) rejectForm.submit();
     });
   })();
 </script>

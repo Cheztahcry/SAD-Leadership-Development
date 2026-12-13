@@ -32,8 +32,11 @@ include __DIR__ . '/includes/header.php';
     <form method="post"><input type="hidden" name="id" value="<?= $id ?>">
         <div class="check-list">
             <?php foreach ($students as $student): ?><label><input type="checkbox" name="present[]" value="<?= (int)$student['id'] ?>" <?= in_array((int)$student['id'], $present, true) ? 'checked' : '' ?>><?= h($student['name']) ?></label><?php endforeach; ?>
-        </div><?php if ($students): ?><button class="btn" type="submit">Save Attendance</button><?php else: ?><p class="empty-note">No students are enrolled in this batch.</p><?php endif; ?>
+        </div>
+        <div class="attendance-actions">
+            <?php if ($students): ?><button class="btn" type="submit">Save Attendance</button><?php else: ?><p class="empty-note">No students are enrolled in this batch.</p><?php endif; ?>
+            <a class="btn ghost" href="class-sessions.php">Back to Sessions</a>
+        </div>
     </form>
-    <p><a class="btn light" href="class-sessions.php">Back to Sessions</a></p>
 </section>
 <?php include __DIR__ . '/includes/footer.php'; ?>

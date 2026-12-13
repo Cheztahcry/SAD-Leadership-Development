@@ -15,6 +15,7 @@
         <label class="field"><span>Firstname</span><input type="text" name="firstname" required maxlength="80" autocomplete="given-name"></label>
         <label class="field"><span>Surname</span><input type="text" name="surname" required maxlength="80" autocomplete="family-name"></label>
       </div>
+      <label class="field"><span>Email address</span><input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com"></label>
       <label class="field"><span>Feedback type</span><select name="type" required><option value="">Select one</option><option value="Suggestion">Suggestion</option><option value="Complaint">Complaint</option><option value="Feedback">Feedback</option><option value="Request">Request</option></select></label>
       <label class="field"><span>Section</span><select name="section" required><option value="">Select a section</option><option value="Home Page">Home Page</option><option value="Registration Page">Registration Page</option><option value="Leadership Development Page">Leadership Development Page</option></select></label>
       <label class="field"><span>Message</span><textarea name="message" id="feedbackMessage" rows="5" required placeholder="Write your suggestion, complaint, or feedback (up to 500 words)."></textarea><small class="feedback-word-count" id="feedbackWordCount">0 / 500 words</small></label>
@@ -22,6 +23,10 @@
       <p class="feedback-status" id="feedbackStatus" role="status" aria-live="polite"></p>
       <button type="submit" class="btn feedback-submit" id="feedbackSubmit">Send Feedback</button>
     </form>
+    <div class="feedback-thank-you" id="feedbackThankYou" role="status" aria-live="polite" hidden>
+      <p>Thank you for your feedback. The admin can contact you at the email address you provided with an update.</p>
+      <button type="button" class="btn" id="writeAnotherFeedback">Write another feedback</button>
+    </div>
   </section>
 </div>
 <script>
@@ -34,6 +39,10 @@
     var feedbackWordCount = document.getElementById('feedbackWordCount');
     var feedbackStatus = document.getElementById('feedbackStatus');
     var feedbackSubmit = document.getElementById('feedbackSubmit');
+    var feedbackThankYou = document.getElementById('feedbackThankYou');
+    var feedbackTitle = document.getElementById('feedbackTitle');
+    var feedbackDescription = document.getElementById('feedbackDescription');
+    var writeAnotherFeedback = document.getElementById('writeAnotherFeedback');
     var lastFocusedElement = null;
 
     function countWords(value) {
@@ -47,6 +56,7 @@
       if (open) {
         lastFocusedElement = document.activeElement;
         feedbackStatus.textContent = '';
+        if (!feedbackThankYou.hidden) showFeedbackForm();
         window.setTimeout(function() { feedbackForm.querySelector('[name="firstname"]').focus(); }, 0);
       } else if (lastFocusedElement) {
         lastFocusedElement.focus();
@@ -55,6 +65,20 @@
 
     if (openFeedback) openFeedback.addEventListener('click', function() { toggleFeedback(true); });
     if (closeFeedback) closeFeedback.addEventListener('click', function() { toggleFeedback(false); });
+    function showFeedbackForm() {
+      feedbackThankYou.hidden = true;
+      feedbackForm.hidden = false;
+      feedbackTitle.textContent = 'Send Feedback';
+      feedbackDescription.textContent = 'Tell us about a suggestion, complaint, request, or other feedback.';
+    }
+    if (writeAnotherFeedback) writeAnotherFeedback.addEventListener('click', function() {
+      feedbackForm.reset();
+      feedbackWordCount.textContent = '0 / 500 words';
+      feedbackWordCount.classList.remove('over-limit');
+      feedbackStatus.textContent = '';
+      showFeedbackForm();
+      feedbackForm.querySelector('[name="firstname"]').focus();
+    });
     if (feedbackBackdrop) feedbackBackdrop.addEventListener('click', function(event) {
       if (event.target === feedbackBackdrop) toggleFeedback(false);
     });
@@ -87,8 +111,11 @@
         feedbackForm.reset();
         feedbackWordCount.textContent = '0 / 500 words';
         feedbackWordCount.classList.remove('over-limit');
-        feedbackStatus.textContent = result.message;
-        feedbackStatus.className = 'feedback-status success';
+        feedbackTitle.textContent = 'Thank You!';
+        feedbackDescription.textContent = 'Your feedback has been received.';
+        feedbackForm.hidden = true;
+        feedbackThankYou.hidden = false;
+        writeAnotherFeedback.focus();
       } catch (error) {
         feedbackStatus.textContent = error.message || 'Unable to send feedback. Please try again.';
         feedbackStatus.className = 'feedback-status error';
