@@ -14,6 +14,22 @@ class Events extends DataBase
         parent::__construct();
     }
 
+    public function getAll(): array
+    {
+        try {
+            $stmt = $this->pdo->query(
+                "SELECT event_id, title, date, time, place
+                 FROM events
+                 ORDER BY date ASC, time ASC"
+            );
+
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log("Fetch events error: " . $e->getMessage());
+            return [];
+        }
+    }
+
     public function create(string $title, string $date, string $time, string $place): bool
     {
         try {
@@ -36,5 +52,15 @@ class Events extends DataBase
             return false;
         }
     }
+    public function delete(int $eventId): bool
+    {
+        try {
+            $stmt = $this->pdo->prepare("SELECT delete_event(:p_event_id::INT)");
+            $stmt->bindValue(':p_event_id', $eventId, PDO::PARAM_INT);
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            error_log("Delete event error: " . $e->getMessage());
+            return false;
+        }
+    }
 }
-?>

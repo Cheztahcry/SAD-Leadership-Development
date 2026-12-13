@@ -4,7 +4,7 @@
             "Handlers\\": "classes/handlers/",
             "Services\\": "classes/services/",
             "Cores\\": "classes/cores/",
-            "Router\\": "classes/routers/"
+            "Routers\\": "classes/routers/"
         }
     }
 }

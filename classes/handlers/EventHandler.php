@@ -8,15 +8,33 @@ use Services\Events;
 
 class EventHandler
 {
-    public function addEvent(): void
+    public function getEvents(): void
     {
-        AccountHandler::requireAdminJson();
         header('Content-Type: application/json');
 
-        $title = trim($_POST['title'] ?? '');
-        $date  = trim($_POST['date'] ?? '');
-        $time  = trim($_POST['time'] ?? '');
-        $place = trim($_POST['place'] ?? '');
+        $service = new Events();
+        $events = $service->getAll();
+
+        echo json_encode([
+            'success' => true,
+            'events'  => $events
+        ]);
+    }
+
+    public function addEvent(): void
+    {
+        header('Content-Type: application/json');
+
+        $rawInput = file_get_contents('php://input');
+        $data = json_decode($rawInput, true);
+        if (!is_array($data)) {
+            $data = $_POST;
+        }
+
+        $title = trim((string)($data['event_title'] ?? ''));
+        $date  = trim((string)($data['event_date'] ?? ''));
+        $time  = trim((string)($data['event_time'] ?? ''));
+        $place = trim((string)($data['location'] ?? ''));
 
         if ($title === '' || $date === '' || $time === '' || $place === '') {
             http_response_code(400);
@@ -61,5 +79,30 @@ class EventHandler
             }
         }
         return false;
+    }
+    public function deleteEvent(): void
+    {
+        header('Content-Type: application/json');
+        $rawInput = file_get_contents('php://input');
+        $data = json_decode($rawInput, true);
+        if (!is_array($data)) {
+            $data = $_POST;
+        }
+
+        $eventId = (int)($data['event_id'] ?? 0);
+        if ($eventId <= 0) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Invalid event ID.']);
+            return;
+        }
+
+        $service = new Events();
+        if (!$service->delete($eventId)) {
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => 'Failed to delete event.']);
+            return;
+        }
+
+        echo json_encode(['success' => true, 'message' => 'Event deleted successfully.']);
     }
 }
