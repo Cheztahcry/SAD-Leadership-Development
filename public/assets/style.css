@@ -1335,6 +1335,76 @@ body.feedback-open {
   }
 }
 
+/* Give page sections and controls more room to breathe across the site. */
+.content {
+  gap: 24px;
+  padding: clamp(24px, 3.4vw, 44px);
+}
+
+.card {
+  padding: 26px;
+}
+
+.grid-home,
+.admin-grid,
+.att-layout,
+.stats,
+.quick,
+.event-list-modern {
+  gap: 20px;
+}
+
+.card h2 {
+  margin-bottom: 20px;
+}
+
+.field {
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.filter-bar {
+  gap: 16px;
+  margin: 20px 0;
+  padding: 18px;
+}
+
+th,
+td {
+  padding: 15px 13px;
+}
+
+@media (max-width: 760px) {
+  .content {
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .card {
+    padding: 20px;
+  }
+
+  .grid-home,
+  .admin-grid,
+  .att-layout,
+  .stats,
+  .quick,
+  .event-list-modern {
+    gap: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .content {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .card {
+    padding: 18px;
+  }
+}
+
 .quick-access {
   display: grid;
   gap: 6px;
