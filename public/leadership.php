@@ -93,44 +93,56 @@ $subtitle = is_admin() ? 'Leadership Development student register and class sess
 include __DIR__ . '/includes/header.php';
 ?>
 
-<section class="ld-folders" aria-label="Leadership Development folders">
+<section class="dashboard-folder-home" id="leadership-folders" aria-labelledby="leadershipFolderTitle">
+  <div class="folder-section-heading"><div><small>LEADERSHIP DEVELOPMENT</small><h2 id="leadershipFolderTitle">Leadership Development folders</h2><p>Choose a folder to view and manage its records.</p></div></div>
+  <nav class="ld-folders" aria-label="Leadership Development folders">
   <?php if (is_admin()): ?>
     <a class="ld-folder folder-enroll" href="#enroll-student"><span class="ld-folder-icon">＋</span><strong>Enroll a Student</strong><small>Add a student and assign a batch</small><span class="ld-folder-meta">Enrollment</span><span class="ld-folder-arrow" aria-hidden="true">→</span></a>
     <a class="ld-folder folder-manage" href="class-sessions.php"><span class="ld-folder-icon">▦</span><strong>Class Session Management</strong><small>Create sessions and record class attendance</small><span class="ld-folder-meta">Sessions</span><span class="ld-folder-arrow" aria-hidden="true">→</span></a>
   <?php endif; ?>
   <a class="ld-folder folder-register" href="#student-register"><span class="ld-folder-icon">▤</span><strong>Register of Students for Leadership Development</strong><small>Browse students and their assigned batches</small><span class="ld-folder-meta"><?= count($students) ?> students</span><span class="ld-folder-arrow" aria-hidden="true">→</span></a>
   <a class="ld-folder folder-schedule" href="#scheduled-sessions"><span class="ld-folder-icon">✓</span><strong>Scheduled Class Sessions</strong><small>Find lesson schedule, teacher, and batch</small><span class="ld-folder-meta"><?= count($filteredSessions) ?> sessions</span><span class="ld-folder-arrow" aria-hidden="true">→</span></a>
+  </nav>
 </section>
+<div class="dashboard-folder-toolbar" id="leadershipFolderToolbar" hidden>
+  <a class="btn ghost small" href="#leadership-folders">← All folders</a>
+  <span id="activeLeadershipFolderName"></span>
+</div>
 <?php if (is_admin()): ?>
 
   <section class="admin-grid">
-    <div class="card" id="enroll-student">
+    <div class="card" id="enroll-student" data-folder-name="Enroll a Student">
       <h2>Enroll a Student</h2>
-
-
-        <p class="hint">Pumili ng isa o higit pang registered users, pagkatapos ay italaga sila sa napiling batch.</p>
-        <form method="post" id="enroll-student-form"><input type="hidden" name="action" value="enroll"><input type="hidden" name="csrf_token" value="<?= h($_SESSION[$enrollmentTokenKey]) ?>">
-          <div class="field"><label for="member-list-search">Registered users</label><input type="search" id="member-list-search" placeholder="Search registered users" autocomplete="off"><small class="hint" id="selected-member-count" aria-live="polite">0 users selected</small></div>
-          <div class="enrollment-list-tools"><label><input type="checkbox" id="select-visible-members"> Select all visible</label><span><?= count($registeredMembers) ?> registered users</span></div>
-          <div class="enrollment-member-list" id="enrollment-member-list">
-            <?php foreach ($registeredMembers as $member): $memberId = (int)$member['id']; $memberName = clean(implode(' ', array_filter([$member['firstname'] ?? '', $member['middle_name'] ?? '', $member['surname'] ?? '']))); $existingEnrollment = $studentByMemberId[$memberId] ?? $studentByMemberId['name:' . norm($memberName)] ?? null; ?>
-              <label class="enrollment-member-row" data-member-name="<?= h(norm($memberName)) ?>"><input type="checkbox" name="member_ids[]" value="<?= $memberId ?>"><span class="enrollment-member-name"><?= h($memberName) ?></span><small><?= $existingEnrollment ? 'Currently ' . h(catalog_name('batches', (int)$existingEnrollment['batch_id'])) : 'Not enrolled' ?></small></label>
-            <?php endforeach; ?>
-            <?php if (!$registeredMembers): ?><p class="empty-note">No registered members are available.</p><?php endif; ?>
+      <p class="hint enrollment-intro">Pumili ng isa o higit pang registered users at italaga sila sa napiling batch.</p>
+        <form method="post" id="enroll-student-form" class="enrollment-form"><input type="hidden" name="action" value="enroll"><input type="hidden" name="csrf_token" value="<?= h($_SESSION[$enrollmentTokenKey]) ?>">
+          <div class="enrollment-selection-panel">
+            <div class="field enrollment-search-field"><label for="member-list-search">Search registered users</label><input type="search" id="member-list-search" placeholder="Type a name to search" autocomplete="off"><small class="hint" id="selected-member-count" aria-live="polite">0 users selected</small></div>
+            <div class="enrollment-list-tools"><label><input type="checkbox" id="select-visible-members"> Select all visible</label><span><?= count($registeredMembers) ?> registered users</span></div>
+            <div class="enrollment-member-list" id="enrollment-member-list">
+              <?php foreach ($registeredMembers as $member): $memberId = (int)$member['id']; $memberName = clean(implode(' ', array_filter([$member['firstname'] ?? '', $member['middle_name'] ?? '', $member['surname'] ?? '']))); $existingEnrollment = $studentByMemberId[$memberId] ?? $studentByMemberId['name:' . norm($memberName)] ?? null; ?>
+                <label class="enrollment-member-row" data-member-name="<?= h(norm($memberName)) ?>"><input type="checkbox" name="member_ids[]" value="<?= $memberId ?>"><span class="enrollment-member-name"><?= h($memberName) ?></span><small><?= $existingEnrollment ? 'Currently ' . h(catalog_name('batches', (int)$existingEnrollment['batch_id'])) : 'Not enrolled' ?></small></label>
+              <?php endforeach; ?>
+              <?php if (!$registeredMembers): ?><p class="empty-note">No registered members are available.</p><?php endif; ?>
+            </div>
           </div>
-          <div class="field"><label for="batch-id">Assign selected users to batch</label><select id="batch-id" name="batch_id" required><option value="">Choose a batch</option><?php foreach ($batches as $batch): ?><option value="<?= (int)$batch['id'] ?>"><?= h($batch['name']) ?></option><?php endforeach; ?></select></div>
-          <button class="btn" id="enroll-student-submit" type="submit" disabled>Assign Batch to Selected Users</button>
+          <aside class="enrollment-assignment-panel">
+            <span class="enrollment-step">BATCH ASSIGNMENT</span>
+            <h3>Choose a batch</h3>
+            <p>Select the batch to assign to all checked users. Existing enrollments will be updated.</p>
+            <div class="field"><label for="batch-id">Batch</label><select id="batch-id" name="batch_id" required><option value="">Choose a batch</option><?php foreach ($batches as $batch): ?><option value="<?= (int)$batch['id'] ?>"><?= h($batch['name']) ?></option><?php endforeach; ?></select></div>
+            <button class="btn" id="enroll-student-submit" type="submit" disabled>Assign Batch</button>
+          </aside>
         </form>
         <?php if (!$registeredMembers): ?><p class="hint">Register a member first before enrolling them in Leadership Development.</p><?php endif; ?>
     </div>
-    <div class="card" id="class-session-management">
+    <div class="card" id="class-session-management" data-folder-name="Class Session Management">
       <h2>Class Session Management</h2>
       <p class="hint">Create sessions and record attendance for the enrolled students in each batch.</p><a class="btn" href="class-sessions.php">Manage Class Sessions</a>
     </div>
   </section>
 
 <?php endif; ?>
-<section class="card register-card" id="student-register">
+<section class="card register-card" id="student-register" data-folder-name="Register of Students for Leadership Development">
   <div class="toolbar">
     <h2>Register of Students for Leadership Development</h2><span class="tag new"><?= count($students) ?> enrolled</span>
   </div>
@@ -168,7 +180,7 @@ include __DIR__ . '/includes/header.php';
     </table>
   </div>
 </section>
-<section class="card session-list" id="scheduled-sessions">
+<section class="card session-list" id="scheduled-sessions" data-folder-name="Scheduled Class Sessions">
   <div class="toolbar">
     <h2>Scheduled Class Sessions</h2><span class="tag"><?= count($filteredSessions) ?> sessions</span>
   </div>
@@ -241,6 +253,9 @@ include __DIR__ . '/includes/header.php';
     var folderNav = document.querySelector('.ld-folders');
     if (!folderNav) return;
 
+    var folderHome = document.getElementById('leadership-folders');
+    var folderToolbar = document.getElementById('leadershipFolderToolbar');
+    var activeFolderName = document.getElementById('activeLeadershipFolderName');
     var adminGrid = document.querySelector('.admin-grid');
     var contentIds = ['enroll-student', 'class-session-management', 'student-register', 'scheduled-sessions'];
     var contents = contentIds.map(function(id) {
@@ -248,9 +263,28 @@ include __DIR__ . '/includes/header.php';
     }).filter(Boolean);
     document.body.classList.add('ld-folder-mode');
 
-    function openFolder(link, smooth) {
-      var target = document.getElementById(link.hash.slice(1));
-      if (!target) return;
+    function showFolder(folderId, smooth) {
+      if (!folderId || folderId === 'leadership-folders') {
+        contents.forEach(function(section) {
+          section.hidden = true;
+          section.classList.remove('is-open');
+        });
+        folderNav.querySelectorAll('.ld-folder').forEach(function(item) { item.classList.remove('active'); });
+        if (folderHome) folderHome.hidden = false;
+        if (folderToolbar) folderToolbar.hidden = true;
+        if (adminGrid) adminGrid.hidden = true;
+        if (smooth && folderHome) folderHome.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      var target = document.getElementById(folderId);
+      var activeLink = Array.prototype.find.call(folderNav.querySelectorAll('.ld-folder'), function(item) {
+        return item.hash === '#' + folderId;
+      });
+      if (!target || !activeLink) {
+        showFolder('leadership-folders', smooth);
+        return;
+      }
       contents.forEach(function(section) {
         section.hidden = true;
         section.classList.remove('is-open');
@@ -258,6 +292,9 @@ include __DIR__ . '/includes/header.php';
       folderNav.querySelectorAll('.ld-folder').forEach(function(item) {
         item.classList.remove('active');
       });
+      if (folderHome) folderHome.hidden = true;
+      if (folderToolbar) folderToolbar.hidden = false;
+      if (activeFolderName) activeFolderName.textContent = target.dataset.folderName || activeLink.textContent.trim();
       if (adminGrid) {
         var isAdminTarget = target.closest('.admin-grid') === adminGrid;
         adminGrid.hidden = !isAdminTarget;
@@ -273,32 +310,30 @@ include __DIR__ . '/includes/header.php';
       }
       target.hidden = false;
       target.classList.add('is-open');
-      link.classList.add('active');
+      activeLink.classList.add('active');
       if (smooth) target.scrollIntoView({
         behavior: 'smooth',
         block: 'start'
       });
     }
 
-    contents.forEach(function(section) {
-      section.hidden = true;
-    });
-    if (adminGrid) adminGrid.hidden = true;
     folderNav.querySelectorAll('.ld-folder').forEach(function(link) {
       link.addEventListener('click', function(event) {
         if (!link.hash || link.pathname !== window.location.pathname) return;
         event.preventDefault();
-        history.replaceState(null, '', link.hash);
-        openFolder(link, true);
+        history.pushState(null, '', link.hash);
+        showFolder(link.hash.slice(1), true);
       });
     });
 
-    if (window.location.hash) {
-      var initialLink = Array.prototype.find.call(folderNav.querySelectorAll('.ld-folder'), function(link) {
-        return link.hash === window.location.hash;
-      });
-      if (initialLink) openFolder(initialLink, false);
-    }
+    var allFoldersLink = folderToolbar.querySelector('a');
+    allFoldersLink.addEventListener('click', function(event) {
+      event.preventDefault();
+      history.pushState(null, '', '#leadership-folders');
+      showFolder('leadership-folders', true);
+    });
+    window.addEventListener('popstate', function() { showFolder(window.location.hash.slice(1), false); });
+    showFolder(window.location.hash.slice(1), false);
   })();
 </script>
 <?php include __DIR__ . '/includes/footer.php'; ?>

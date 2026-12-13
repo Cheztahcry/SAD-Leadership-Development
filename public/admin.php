@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/functions.php';
 require_admin();
+$eventPlaces = ['Annex', 'Worship Hall', 'Pastors Office', 'Extension Building'];
 $memberCellLeaderOptions = ['LD 1', 'LD 2', 'LD 3', 'LD 4'];
 $memberNetworkLeaderOptions = ['Network Leader 1', 'Network Leader 2', 'Network Leader 3'];
 
@@ -33,12 +34,19 @@ if (($_GET['ajax'] ?? '') === 'member_search') {
     $fullName = implode(' ', array_filter([$member['firstname'] ?? '', $member['middle_name'] ?? '', $member['surname'] ?? '']));
     $firstAndLast = implode(' ', array_filter([$member['firstname'] ?? '', $member['surname'] ?? '']));
     $searchable = [
-      $fullName, $firstAndLast,
-      $member['firstname'] ?? '', $member['middle_name'] ?? '', $member['surname'] ?? '',
+      $fullName,
+      $firstAndLast,
+      $member['firstname'] ?? '',
+      $member['middle_name'] ?? '',
+      $member['surname'] ?? '',
       $member['birthday'] ?? '',
       !empty($member['birthday']) ? date('F j, Y', strtotime($member['birthday'])) : '',
-      $member['cell_leader'] ?? '', $member['network_leader'] ?? '', $member['community'] ?? '',
-      $member['phone'] ?? '', $member['messenger'] ?? '', $member['email'] ?? '',
+      $member['cell_leader'] ?? '',
+      $member['network_leader'] ?? '',
+      $member['community'] ?? '',
+      $member['phone'] ?? '',
+      $member['messenger'] ?? '',
+      $member['email'] ?? '',
     ];
     foreach ($searchable as $value) if (strpos(norm((string)$value), $query) !== false) return true;
     return false;
@@ -187,8 +195,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $time = $_POST['time'] ?? '';
     $place = clean($_POST['place'] ?? '');
     $id = (int)($_POST['id'] ?? 0);
-    if ($title === '' || !valid_date($date)) {
-      flash('err', 'Event title and a valid date are required.');
+    if ($title === '' || !valid_date($date) || !in_array($place, $eventPlaces, true)) {
+      flash('err', 'Event title, a valid date, and a valid place are required.');
     } else {
       $events = load_data('events');
       if ($id) {
@@ -230,7 +238,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $members = load_data('members');
 $editingMember = null;
-if (isset($_GET['edit_member'])) foreach ($members as $memberRow) if ((int)($memberRow['id'] ?? 0) === (int)$_GET['edit_member']) { $editingMember = $memberRow; break; }
+if (isset($_GET['edit_member'])) foreach ($members as $memberRow) if ((int)($memberRow['id'] ?? 0) === (int)$_GET['edit_member']) {
+  $editingMember = $memberRow;
+  break;
+}
 if (empty($_SESSION['admin_member_csrf'])) $_SESSION['admin_member_csrf'] = bin2hex(random_bytes(32));
 $pendingRegistrations = load_data('pending_registrations');
 usort($pendingRegistrations, fn($a, $b) => strcmp($b['registered'] ?? '', $a['registered'] ?? '') ?: ((int)($b['id'] ?? 0) <=> (int)($a['id'] ?? 0)));
@@ -316,33 +327,75 @@ include __DIR__ . '/includes/header.php';
 </section>
 
 <section class="dashboard-folder-home" id="dashboard-folders" aria-labelledby="dashboardFolderTitle">
-  <div class="folder-section-heading"><div><small>ADMIN WORKSPACE</small><h2 id="dashboardFolderTitle">Dashboard folders</h2><p>Choose a folder to view and manage its records.</p></div></div>
+  <div class="folder-section-heading">
+    <div><small>ADMIN WORKSPACE</small>
+      <h2 id="dashboardFolderTitle">Dashboard folders</h2>
+      <p>Choose a folder to view and manage its records.</p>
+    </div>
+  </div>
   <div class="dashboard-folder-grid">
-    <a class="dashboard-folder folder-pending" href="#pending-registrations"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6" /></svg></span><strong>Pending Registrations</strong><span>Review and approve new registrations</span><small><?= count($pendingRegistrations) ?> awaiting review <b aria-hidden="true">→</b></small></a>
-    <a class="dashboard-folder folder-members" href="#recent"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a6 6 0 0 1 12 0v1M18 8v6m-3-3h6" /></svg></span><strong>Recent Members</strong><span>Search and manage approved members</span><small><?= count($members) ?> members <b aria-hidden="true">→</b></small></a>
-    <a class="dashboard-folder folder-enrollees" href="#recent-enrollees"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></svg></span><strong>Recent Enrollees</strong><span>Find leadership students and batches</span><small><?= count($recentEnrollees) ?> enrollees <b aria-hidden="true">→</b></small></a>
-    <a class="dashboard-folder folder-events" href="#events"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4m8-4v4M3 10h18" /></svg></span><strong>Upcoming Events</strong><span>Review dates and manage events</span><small><?= $upcomingCount ?> upcoming events <b aria-hidden="true">→</b></small></a>
-    <a class="dashboard-folder folder-attendance" href="#attendance"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="m8 12 2.5 2.5L16 9" /></svg></span><strong>Attendance Checklist</strong><span>Record attendance for members</span><small><?= count($presentSel) ?> present <b aria-hidden="true">→</b></small></a>
-    <a class="dashboard-folder folder-feedback" href="#feedback"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></span><strong>Feedback</strong><span>Review suggestions, complaints, and requests</span><small><?= count($feedbackEntries) ?> submissions <b aria-hidden="true">→</b></small></a>
+    <a class="dashboard-folder folder-pending" href="#pending-registrations"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m5 12 4 4L19 6" />
+        </svg></span><strong>Pending Registrations</strong><span>Review and approve new registrations</span><small><?= count($pendingRegistrations) ?> awaiting review <b aria-hidden="true">→</b></small></a>
+    <a class="dashboard-folder folder-members" href="#recent"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3 20v-1a6 6 0 0 1 12 0v1M18 8v6m-3-3h6" />
+        </svg></span><strong>Recent Members</strong><span>Search and manage approved members</span><small><?= count($members) ?> members <b aria-hidden="true">→</b></small></a>
+    <a class="dashboard-folder folder-enrollees" href="#recent-enrollees"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M8 8h8M8 12h8M8 16h5" />
+        </svg></span><strong>Recent Enrollees</strong><span>Find leadership students and batches</span><small><?= count($recentEnrollees) ?> enrollees <b aria-hidden="true">→</b></small></a>
+    <a class="dashboard-folder folder-events" href="#events"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M8 3v4m8-4v4M3 10h18" />
+        </svg></span><strong>Upcoming Events</strong><span>Review dates and manage events</span><small><?= $upcomingCount ?> upcoming events <b aria-hidden="true">→</b></small></a>
+    <a class="dashboard-folder folder-attendance" href="#attendance"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="m8 12 2.5 2.5L16 9" />
+        </svg></span><strong>Attendance Checklist</strong><span>Record attendance for members</span><small><?= count($presentSel) ?> present <b aria-hidden="true">→</b></small></a>
+    <a class="dashboard-folder folder-feedback" href="#feedback"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z" />
+        </svg></span><strong>Feedback</strong><span>Review suggestions, complaints, and requests</span><small><?= count($feedbackEntries) ?> submissions <b aria-hidden="true">→</b></small></a>
   </div>
 </section>
 
 <section class="card pending-registrations dashboard-folder-content" id="feedback" data-folder-name="Feedback">
-  <div class="panel-heading"><div><small>USER MESSAGES</small><h2>Feedback</h2></div><span class="tag"><?= count($feedbackEntries) ?> submissions</span></div>
+  <div class="panel-heading">
+    <div><small>USER MESSAGES</small>
+      <h2>Feedback</h2>
+    </div><span class="tag"><?= count($feedbackEntries) ?> submissions</span>
+  </div>
   <?php if ($feedbackEntries): ?>
-    <div class="table-wrap"><table class="pending-table"><thead><tr><th>Type</th><th>Name</th><th>Section</th><th>Message</th><th>Attachment</th><th>Submitted</th><th>Status</th></tr></thead><tbody>
-      <?php foreach ($feedbackEntries as $entry): $isDone = ($entry['status'] ?? '') === 'done'; ?>
-        <tr class="<?= $isDone ? 'feedback-done' : '' ?>">
-          <td><span class="tag"><?= h($entry['type'] ?? 'Feedback') ?></span></td>
-          <td><?= h(trim(($entry['surname'] ?? '') . ' ' . ($entry['last_name'] ?? ''))) ?></td>
-          <td><?= h($entry['section'] ?? '') ?></td>
-          <td class="feedback-message-cell"><?= nl2br(h($entry['message'] ?? '')) ?></td>
-          <td><?php if (!empty($entry['photo'])): ?><a href="data/feedback-uploads/<?= rawurlencode(basename($entry['photo'])) ?>" target="_blank" rel="noopener noreferrer">View photo</a><?php else: ?>—<?php endif; ?></td>
-          <td><?= !empty($entry['submitted']) ? h(date('M j, Y g:i A', strtotime($entry['submitted']))) : '—' ?></td>
-          <td><form method="post" action="admin.php#feedback" class="feedback-status-form"><input type="hidden" name="action" value="update_feedback_status"><input type="hidden" name="csrf_token" value="<?= h($_SESSION['admin_feedback_csrf']) ?>"><input type="hidden" name="id" value="<?= (int)($entry['id'] ?? 0) ?>"><label><input type="checkbox" name="status" value="done" <?= $isDone ? 'checked' : '' ?> onchange="this.form.submit()"><span><?= $isDone ? 'Done / read' : 'Mark done / read' ?></span></label></form></td>
-        </tr>
-      <?php endforeach; ?>
-    </tbody></table></div>
+    <div class="table-wrap">
+      <table class="pending-table">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Name</th>
+            <th>Section</th>
+            <th>Message</th>
+            <th>Attachment</th>
+            <th>Submitted</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($feedbackEntries as $entry): $isDone = ($entry['status'] ?? '') === 'done'; ?>
+            <tr class="<?= $isDone ? 'feedback-done' : '' ?>">
+              <td><span class="tag"><?= h($entry['type'] ?? 'Feedback') ?></span></td>
+              <td><?= h(trim(($entry['surname'] ?? '') . ' ' . ($entry['last_name'] ?? ''))) ?></td>
+              <td><?= h($entry['section'] ?? '') ?></td>
+              <td class="feedback-message-cell"><?= nl2br(h($entry['message'] ?? '')) ?></td>
+              <td><?php if (!empty($entry['photo'])): ?><a href="data/feedback-uploads/<?= rawurlencode(basename($entry['photo'])) ?>" target="_blank" rel="noopener noreferrer">View photo</a><?php else: ?>—<?php endif; ?></td>
+              <td><?= !empty($entry['submitted']) ? h(date('M j, Y g:i A', strtotime($entry['submitted']))) : '—' ?></td>
+              <td>
+                <form method="post" action="admin.php#feedback" class="feedback-status-form"><input type="hidden" name="action" value="update_feedback_status"><input type="hidden" name="csrf_token" value="<?= h($_SESSION['admin_feedback_csrf']) ?>"><input type="hidden" name="id" value="<?= (int)($entry['id'] ?? 0) ?>"><label><input type="checkbox" name="status" value="done" <?= $isDone ? 'checked' : '' ?> onchange="this.form.submit()"><span><?= $isDone ? 'Done / read' : 'Mark done / read' ?></span></label></form>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
   <?php else: ?><p class="empty-note">Wala pang natatanggap na feedback.</p><?php endif; ?>
 </section>
 
@@ -353,31 +406,55 @@ include __DIR__ . '/includes/header.php';
 
 <section class="card pending-registrations dashboard-folder-content" id="pending-registrations" data-folder-name="Pending Registrations">
   <div class="panel-heading">
-    <div><small>REVIEW QUEUE</small><h2>Pending Registrations</h2></div>
+    <div><small>REVIEW QUEUE</small>
+      <h2>Pending Registrations</h2>
+    </div>
     <span class="tag"><?= count($pendingRegistrations) ?> awaiting review</span>
   </div>
   <?php if ($pendingRegistrations): ?>
-  <div class="table-wrap pending-table-wrap"><table class="pending-table"><thead><tr><th>Name</th><th>Middle Name</th><th>Last Name</th><th>Birthday</th><th>Cell Leader</th><th>Network Leader</th><th>Community</th><th>Phone Number</th><th>FB Messenger</th><th>Email Address</th><th>Submitted</th><th>Review</th></tr></thead><tbody>
-    <?php foreach ($pendingRegistrations as $application): ?>
-    <tr>
-      <td><?= h($application['firstname'] ?? '') ?></td>
-      <td><?= h($application['middle_name'] ?? '') ?></td>
-      <td><?= h($application['surname'] ?? '') ?></td>
-      <td><?= !empty($application['birthday']) ? h(date('M j, Y', strtotime($application['birthday']))) : '—' ?></td>
-      <td><?= h($application['cell_leader'] ?? '') ?></td>
-      <td><?= h($application['network_leader'] ?? '') ?></td>
-      <td><?= h($application['community'] ?? '') ?></td>
-      <td><?= h($application['phone'] ?? '') ?></td>
-      <td><?php if (!empty($application['messenger'])): ?><a href="<?= h($application['messenger']) ?>" target="_blank" rel="noopener noreferrer">Open link</a><?php endif; ?></td>
-      <td><?php if (!empty($application['email'])): ?><a href="mailto:<?= h($application['email']) ?>"><?= h($application['email']) ?></a><?php endif; ?></td>
-      <td><?= !empty($application['registered']) ? h(date('M j, Y', strtotime($application['registered']))) : '—' ?></td>
-      <td><div class="registration-actions">
-        <form method="post" action="admin.php#pending-registrations"><input type="hidden" name="action" value="accept_registration"><input type="hidden" name="id" value="<?= (int)$application['id'] ?>"><button class="btn small" type="submit">Accept</button></form>
-        <form method="post" action="admin.php#pending-registrations" onsubmit="return confirm('Reject this registration request?')"><input type="hidden" name="action" value="reject_registration"><input type="hidden" name="id" value="<?= (int)$application['id'] ?>"><button class="btn small danger" type="submit">Reject</button></form>
-      </div></td>
-    </tr>
-    <?php endforeach; ?>
-  </tbody></table></div>
+    <div class="table-wrap pending-table-wrap">
+      <table class="pending-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Middle Name</th>
+            <th>Last Name</th>
+            <th>Birthday</th>
+            <th>Cell Leader</th>
+            <th>Network Leader</th>
+            <th>Community</th>
+            <th>Phone Number</th>
+            <th>FB Messenger</th>
+            <th>Email Address</th>
+            <th>Submitted</th>
+            <th>Review</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($pendingRegistrations as $application): ?>
+            <tr>
+              <td><?= h($application['firstname'] ?? '') ?></td>
+              <td><?= h($application['middle_name'] ?? '') ?></td>
+              <td><?= h($application['surname'] ?? '') ?></td>
+              <td><?= !empty($application['birthday']) ? h(date('M j, Y', strtotime($application['birthday']))) : '—' ?></td>
+              <td><?= h($application['cell_leader'] ?? '') ?></td>
+              <td><?= h($application['network_leader'] ?? '') ?></td>
+              <td><?= h($application['community'] ?? '') ?></td>
+              <td><?= h($application['phone'] ?? '') ?></td>
+              <td><?php if (!empty($application['messenger'])): ?><a href="<?= h($application['messenger']) ?>" target="_blank" rel="noopener noreferrer">Open link</a><?php endif; ?></td>
+              <td><?php if (!empty($application['email'])): ?><a href="mailto:<?= h($application['email']) ?>"><?= h($application['email']) ?></a><?php endif; ?></td>
+              <td><?= !empty($application['registered']) ? h(date('M j, Y', strtotime($application['registered']))) : '—' ?></td>
+              <td>
+                <div class="registration-actions">
+                  <form method="post" action="admin.php#pending-registrations"><input type="hidden" name="action" value="accept_registration"><input type="hidden" name="id" value="<?= (int)$application['id'] ?>"><button class="btn small" type="submit">Accept</button></form>
+                  <form method="post" action="admin.php#pending-registrations" onsubmit="return confirm('Reject this registration request?')"><input type="hidden" name="action" value="reject_registration"><input type="hidden" name="id" value="<?= (int)$application['id'] ?>"><button class="btn small danger" type="submit">Reject</button></form>
+                </div>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
   <?php else: ?><p class="empty-note">There are no registrations waiting for review.</p><?php endif; ?>
 </section>
 
@@ -391,42 +468,105 @@ include __DIR__ . '/includes/header.php';
 
     <div class="member-search-line">
       <label class="panel-search member-main-search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="6" />
+          <path d="M16 16l4 4" />
+        </svg>
         <span class="sr-only">Search all member details</span><input type="search" id="memberSearch" placeholder="Search name, birthday, phone, Messenger, email..." autocomplete="off">
       </label>
       <button type="button" class="btn ghost small" id="clearMemberSearch">Clear Search</button>
     </div>
     <div class="member-filter-grid">
-      <label class="filter-control"><span>Community</span><select id="memberCommunity"><option value="">All communities</option><?php foreach ($communityOptions as $value): ?><option value="<?= h($value) ?>"><?= h($value) ?></option><?php endforeach; ?></select></label>
-      <label class="filter-control"><span>Cell Leader</span><select id="memberCellLeader"><option value="">All Cell Leaders</option><?php foreach ($cellLeaderOptions as $value): ?><option value="<?= h($value) ?>"><?= h($value) ?></option><?php endforeach; ?></select></label>
-      <label class="filter-control"><span>Network Leader</span><select id="memberNetworkLeader"><option value="">All Network Leaders</option><?php foreach ($networkLeaderOptions as $value): ?><option value="<?= h($value) ?>"><?= h($value) ?></option><?php endforeach; ?></select></label>
+      <label class="filter-control"><span>Community</span><select id="memberCommunity">
+          <option value="">All communities</option><?php foreach ($communityOptions as $value): ?><option value="<?= h($value) ?>"><?= h($value) ?></option><?php endforeach; ?>
+        </select></label>
+      <label class="filter-control"><span>Cell Leader</span><select id="memberCellLeader">
+          <option value="">All Cell Leaders</option><?php foreach ($cellLeaderOptions as $value): ?><option value="<?= h($value) ?>"><?= h($value) ?></option><?php endforeach; ?>
+        </select></label>
+      <label class="filter-control"><span>Network Leader</span><select id="memberNetworkLeader">
+          <option value="">All Network Leaders</option><?php foreach ($networkLeaderOptions as $value): ?><option value="<?= h($value) ?>"><?= h($value) ?></option><?php endforeach; ?>
+        </select></label>
       <label class="filter-control"><span>Birthday</span><input type="date" id="memberBirthday"></label>
-      <label class="filter-control"><span>Gender</span><select id="memberGender"><option value="">All genders</option><option value="M">Male</option><option value="F">Female</option></select></label>
-      <label class="filter-control"><span>Sort by</span><select id="memberSort"><option value="registered">Registration Date</option><option value="name">Name</option><option value="birthday">Birthday</option><option value="community">Community</option><option value="cell_leader">Cell Leader</option><option value="network_leader">Network Leader</option></select></label>
-      <label class="filter-control"><span>Order</span><select id="memberOrder"><option value="desc">DESC</option><option value="asc">ASC</option></select></label>
-      <label class="filter-control"><span>Rows per page</span><select id="memberPerPage"><option value="10">10</option><option value="25">25</option><option value="50">50</option></select></label>
+      <label class="filter-control"><span>Gender</span><select id="memberGender">
+          <option value="">All genders</option>
+          <option value="M">Male</option>
+          <option value="F">Female</option>
+        </select></label>
+      <label class="filter-control"><span>Sort by</span><select id="memberSort">
+          <option value="registered">Registration Date</option>
+          <option value="name">Name</option>
+          <option value="birthday">Birthday</option>
+          <option value="community">Community</option>
+          <option value="cell_leader">Cell Leader</option>
+          <option value="network_leader">Network Leader</option>
+        </select></label>
+      <label class="filter-control"><span>Order</span><select id="memberOrder">
+          <option value="desc">DESC</option>
+          <option value="asc">ASC</option>
+        </select></label>
+      <label class="filter-control"><span>Rows per page</span><select id="memberPerPage">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select></label>
       <button type="button" class="btn ghost small reset-filters" id="resetMemberFilters">Reset Filters</button>
     </div>
     <div class="member-results-summary"><strong id="memberResultCount" aria-live="polite">Loading approved members...</strong></div>
-    <div class="table-wrap member-directory-wrap"><table class="member-directory-table"><thead><tr><th>First Name</th><th>Middle Name</th><th>Last Name</th><th>Birthday</th><th>Cell Leader</th><th>Network Leader</th><th>Community</th><th>Phone Number</th><th>Email Address</th><th>Facebook Messenger</th><th>Action</th></tr></thead><tbody id="memberSearchResults"><tr><td colspan="11">Loading approved members...</td></tr></tbody></table></div>
-    <div class="member-table-actions"><div class="member-pagination"><label class="sr-only" for="memberPerPage">Rows per page</label><button type="button" class="btn ghost small" id="memberPrevious" disabled>Previous</button><span id="memberPageInfo">Page 1 of 1</span><button type="button" class="btn ghost small" id="memberNext" disabled>Next</button></div><button type="button" class="btn small member-print-button" id="printMembers"><span aria-hidden="true">⎙</span> Print Members</button></div>
+    <div class="table-wrap member-directory-wrap">
+      <table class="member-directory-table">
+        <thead>
+          <tr>
+            <th>First Name</th>
+            <th>Middle Name</th>
+            <th>Last Name</th>
+            <th>Birthday</th>
+            <th>Cell Leader</th>
+            <th>Network Leader</th>
+            <th>Community</th>
+            <th>Phone Number</th>
+            <th>Email Address</th>
+            <th>Facebook Messenger</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="memberSearchResults">
+          <tr>
+            <td colspan="11">Loading approved members...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="member-table-actions">
+      <div class="member-pagination"><label class="sr-only" for="memberPerPage">Rows per page</label><button type="button" class="btn ghost small" id="memberPrevious" disabled>Previous</button><span id="memberPageInfo">Page 1 of 1</span><button type="button" class="btn ghost small" id="memberNext" disabled>Next</button></div><button type="button" class="btn small member-print-button" id="printMembers"><span aria-hidden="true">⎙</span> Print Members</button>
+    </div>
   </div>
 
   <section class="card panel dashboard-folder-content" id="edit-member" data-folder-name="Edit Member">
-    <div class="panel-heading"><div><small>MEMBER DIRECTORY</small><h2>Edit Member Information</h2></div></div>
+    <div class="panel-heading">
+      <div><small>MEMBER DIRECTORY</small>
+        <h2>Edit Member Information</h2>
+      </div>
+    </div>
     <?php if ($editingMember): ?>
       <p class="member-edit-intro">Naka-display sa ibaba ang orihinal na impormasyong naka-save para sa member. Baguhin lamang ang kailangang itama.</p>
       <form method="post" action="admin.php#recent" class="member-edit-form">
         <input type="hidden" name="action" value="update_member"><input type="hidden" name="csrf_token" value="<?= h($_SESSION['admin_member_csrf']) ?>"><input type="hidden" name="id" value="<?= (int)$editingMember['id'] ?>">
-        <?php foreach ([['firstname','First Name'],['middle_name','Middle Name'],['surname','Last Name'],['birthday','Birthday']] as [$field,$label]): ?>
+        <?php foreach ([['firstname', 'First Name'], ['middle_name', 'Middle Name'], ['surname', 'Last Name'], ['birthday', 'Birthday']] as [$field, $label]): ?>
           <label class="field"><span><?= h($label) ?></span><input type="<?= $field === 'birthday' ? 'date' : 'text' ?>" name="<?= h($field) ?>" value="<?= h($editingMember[$field] ?? '') ?>" required></label>
         <?php endforeach; ?>
-        <label class="field"><span>Cell Leader</span><select name="cell_leader" required><option value="">Select a Cell Leader</option><?php foreach ($memberCellLeaderOptions as $leader): ?><option value="<?= h($leader) ?>" <?= ($editingMember['cell_leader'] ?? '') === $leader ? 'selected' : '' ?>><?= h($leader) ?></option><?php endforeach; ?><?php if (!empty($editingMember['cell_leader']) && !in_array($editingMember['cell_leader'], $memberCellLeaderOptions, true)): ?><option value="<?= h($editingMember['cell_leader']) ?>" selected><?= h($editingMember['cell_leader']) ?></option><?php endif; ?></select></label>
-        <label class="field"><span>Network Leader</span><select name="network_leader" required><option value="">Select a Network Leader</option><?php foreach ($memberNetworkLeaderOptions as $leader): ?><option value="<?= h($leader) ?>" <?= ($editingMember['network_leader'] ?? '') === $leader ? 'selected' : '' ?>><?= h($leader) ?></option><?php endforeach; ?><?php if (!empty($editingMember['network_leader']) && !in_array($editingMember['network_leader'], $memberNetworkLeaderOptions, true)): ?><option value="<?= h($editingMember['network_leader']) ?>" selected><?= h($editingMember['network_leader']) ?></option><?php endif; ?></select></label>
-        <?php foreach ([['community','Community','text'],['phone','Phone Number','tel'],['email','Email Address','email'],['messenger','Facebook Messenger Link','url']] as [$field,$label,$type]): ?>
+        <label class="field"><span>Cell Leader</span><select name="cell_leader" required>
+            <option value="">Select a Cell Leader</option><?php foreach ($memberCellLeaderOptions as $leader): ?><option value="<?= h($leader) ?>" <?= ($editingMember['cell_leader'] ?? '') === $leader ? 'selected' : '' ?>><?= h($leader) ?></option><?php endforeach; ?><?php if (!empty($editingMember['cell_leader']) && !in_array($editingMember['cell_leader'], $memberCellLeaderOptions, true)): ?><option value="<?= h($editingMember['cell_leader']) ?>" selected><?= h($editingMember['cell_leader']) ?></option><?php endif; ?>
+          </select></label>
+        <label class="field"><span>Network Leader</span><select name="network_leader" required>
+            <option value="">Select a Network Leader</option><?php foreach ($memberNetworkLeaderOptions as $leader): ?><option value="<?= h($leader) ?>" <?= ($editingMember['network_leader'] ?? '') === $leader ? 'selected' : '' ?>><?= h($leader) ?></option><?php endforeach; ?><?php if (!empty($editingMember['network_leader']) && !in_array($editingMember['network_leader'], $memberNetworkLeaderOptions, true)): ?><option value="<?= h($editingMember['network_leader']) ?>" selected><?= h($editingMember['network_leader']) ?></option><?php endif; ?>
+          </select></label>
+        <?php foreach ([['community', 'Community', 'text'], ['phone', 'Phone Number', 'tel'], ['email', 'Email Address', 'email'], ['messenger', 'Facebook Messenger Link', 'url']] as [$field, $label, $type]): ?>
           <label class="field"><span><?= h($label) ?></span><input type="<?= h($type) ?>" name="<?= h($field) ?>" value="<?= h($editingMember[$field] ?? '') ?>" <?= $field === 'messenger' ? 'maxlength="300"' : '' ?> required></label>
         <?php endforeach; ?>
-        <label class="field"><span>Gender</span><select name="gender" required><option value="M" <?= ($editingMember['gender'] ?? '') === 'M' ? 'selected' : '' ?>>Male</option><option value="F" <?= ($editingMember['gender'] ?? '') === 'F' ? 'selected' : '' ?>>Female</option></select></label>
+        <label class="field"><span>Gender</span><select name="gender" required>
+            <option value="M" <?= ($editingMember['gender'] ?? '') === 'M' ? 'selected' : '' ?>>Male</option>
+            <option value="F" <?= ($editingMember['gender'] ?? '') === 'F' ? 'selected' : '' ?>>Female</option>
+          </select></label>
         <div class="member-edit-actions"><button type="submit" class="btn">Save Changes</button><a class="btn ghost" href="admin.php#recent">Cancel</a></div>
       </form>
     <?php else: ?><p class="empty-note">Pumili ng member sa Recent Members para i-edit ang impormasyon.</p><?php endif; ?>
@@ -452,12 +592,32 @@ include __DIR__ . '/includes/header.php';
         </select></label>
     </div>
     <div id="enrolleeResultCount" class="member-results-summary" aria-live="polite"></div>
-    <div class="table-wrap enrollee-directory-wrap"><table class="enrollee-directory-table"><thead><tr><th>Student</th><th>Batch</th><th>Enrollment Date</th></tr></thead><tbody>
-      <?php foreach ($recentEnrollees as $student): ?>
-        <tr class="member-row" data-name="<?= h(strtolower($student['name'])) ?>" data-batch="<?= (int)$student['batch_id'] ?>"><td><?= h($student['name']) ?></td><td><?= h(catalog_name('batches', (int)$student['batch_id'])) ?></td><td><?= h(date('M j, Y', strtotime($student['enrolled']))) ?></td></tr>
-      <?php endforeach; ?>
-      <?php if (!$recentEnrollees): ?><tr><td colspan="3" class="empty-note">No Leadership Development enrollees yet.</td></tr><?php else: ?><tr class="search-empty" hidden><td colspan="3" class="empty-note">No enrollees match your filters.</td></tr><?php endif; ?>
-    </tbody></table></div>  </div>
+    <div class="table-wrap enrollee-directory-wrap">
+      <table class="enrollee-directory-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Batch</th>
+            <th>Enrollment Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($recentEnrollees as $student): ?>
+            <tr class="member-row" data-name="<?= h(strtolower($student['name'])) ?>" data-batch="<?= (int)$student['batch_id'] ?>">
+              <td><?= h($student['name']) ?></td>
+              <td><?= h(catalog_name('batches', (int)$student['batch_id'])) ?></td>
+              <td><?= h(date('M j, Y', strtotime($student['enrolled']))) ?></td>
+            </tr>
+          <?php endforeach; ?>
+          <?php if (!$recentEnrollees): ?><tr>
+              <td colspan="3" class="empty-note">No Leadership Development enrollees yet.</td>
+            </tr><?php else: ?><tr class="search-empty" hidden>
+              <td colspan="3" class="empty-note">No enrollees match your filters.</td>
+            </tr><?php endif; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
 
   <div class="card panel event-panel dashboard-folder-content" id="events" data-folder-name="Upcoming Events">
     <div class="panel-heading">
@@ -476,7 +636,9 @@ include __DIR__ . '/includes/header.php';
           <div class="field"><label for="edate">Date</label><input type="date" id="edate" name="date" required value="<?= h($editing['date'] ?? $selected) ?>"></div>
           <div class="field"><label for="etime">Time</label><input type="time" id="etime" name="time" value="<?= h($editing['time'] ?? '09:00') ?>"></div>
         </div>
-        <div class="field"><label for="place">Place</label><input type="text" id="place" name="place" maxlength="80" value="<?= h($editing['place'] ?? '') ?>"></div>
+        <div class="field"><label for="place">Place</label><select id="place" name="place" required>
+            <option value="">Select a place</option><?php foreach ($eventPlaces as $placeOption): ?><option value="<?= h($placeOption) ?>" <?= ($editing['place'] ?? '') === $placeOption ? 'selected' : '' ?>><?= h($placeOption) ?></option><?php endforeach; ?>
+          </select></div>
         <button class="btn" type="submit"><?= $editing ? 'Update Event' : 'Add Event' ?></button>
         <?php if ($editing): ?><a class="btn danger" href="admin.php?m=<?= h($ym) ?>&d=<?= h($selected) ?>#events">Cancel</a><?php endif; ?>
       </form>
@@ -541,15 +703,21 @@ include __DIR__ . '/includes/header.php';
 
     function showDashboardFolder(targetId) {
       targetId = typeof targetId === 'string' ? targetId : decodeURIComponent(window.location.hash.slice(1));
-      var selected = folderSections.find(function(section) { return section.id === targetId; });
+      var selected = folderSections.find(function(section) {
+        return section.id === targetId;
+      });
       var isOverview = !selected;
       folderHome.hidden = !isOverview;
       folderStats.hidden = !isOverview;
       folderToolbar.hidden = isOverview;
       folderName.textContent = selected ? selected.dataset.folderName : '';
-      folderSections.forEach(function(section) { section.hidden = section !== selected; });
+      folderSections.forEach(function(section) {
+        section.hidden = section !== selected;
+      });
       if (folderPanels) {
-        folderPanels.hidden = !folderSections.some(function(section) { return section.closest('.dashboard-panels') && !section.hidden; });
+        folderPanels.hidden = !folderSections.some(function(section) {
+          return section.closest('.dashboard-panels') && !section.hidden;
+        });
       }
     }
 
@@ -561,7 +729,10 @@ include __DIR__ . '/includes/header.php';
         var targetId = link.getAttribute('href').slice(1);
         window.history.pushState(null, '', '#' + encodeURIComponent(targetId));
         showDashboardFolder(targetId);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({
+          top: 0,
+          behavior: 'smooth'
+        });
       });
     });
     showDashboardFolder();
@@ -675,7 +846,8 @@ include __DIR__ . '/includes/header.php';
       var requestId = ++latestRequest;
       var query = normalized(searchInput.value);
       var params = new URLSearchParams({
-        ajax: 'member_search', q: query,
+        ajax: 'member_search',
+        q: query,
         community: document.getElementById('memberCommunity').value,
         cell_leader: document.getElementById('memberCellLeader').value,
         network_leader: document.getElementById('memberNetworkLeader').value,
@@ -688,7 +860,12 @@ include __DIR__ . '/includes/header.php';
       });
       document.getElementById('memberResultCount').textContent = 'Searching approved members...';
       try {
-        var response = await fetch('admin.php?' + params.toString(), { headers: { 'Accept': 'application/json' }, signal: requestController.signal });
+        var response = await fetch('admin.php?' + params.toString(), {
+          headers: {
+            'Accept': 'application/json'
+          },
+          signal: requestController.signal
+        });
         if (!response.ok) throw new Error('Search request failed.');
         var payload = await response.json();
         if (requestId === latestRequest) renderMemberResults(payload, query);
@@ -710,10 +887,14 @@ include __DIR__ . '/includes/header.php';
       var filterIds = ['memberCommunity', 'memberCellLeader', 'memberNetworkLeader', 'memberBirthday', 'memberGender', 'memberSort', 'memberOrder', 'memberPerPage'];
       searchInput.addEventListener('input', function() {
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(function() { loadMemberResults(1); }, 180);
+        searchTimer = setTimeout(function() {
+          loadMemberResults(1);
+        }, 180);
       });
       filterIds.forEach(function(id) {
-        document.getElementById(id).addEventListener('change', function() { loadMemberResults(1); });
+        document.getElementById(id).addEventListener('change', function() {
+          loadMemberResults(1);
+        });
       });
       document.getElementById('clearMemberSearch').addEventListener('click', function() {
         searchInput.value = '';
@@ -730,9 +911,15 @@ include __DIR__ . '/includes/header.php';
         });
         loadMemberResults(1);
       });
-      document.getElementById('memberPrevious').addEventListener('click', function() { loadMemberResults(currentPage - 1); });
-      document.getElementById('memberNext').addEventListener('click', function() { loadMemberResults(currentPage + 1); });
-      document.getElementById('printMembers').addEventListener('click', function() { window.print(); });
+      document.getElementById('memberPrevious').addEventListener('click', function() {
+        loadMemberResults(currentPage - 1);
+      });
+      document.getElementById('memberNext').addEventListener('click', function() {
+        loadMemberResults(currentPage + 1);
+      });
+      document.getElementById('printMembers').addEventListener('click', function() {
+        window.print();
+      });
       loadMemberResults(1);
     }
 
@@ -742,6 +929,7 @@ include __DIR__ . '/includes/header.php';
       var enrolleeBatch = document.getElementById('enrolleeBatch');
       var enrolleeRows = Array.prototype.slice.call(enrolleePanel.querySelectorAll('.member-row'));
       var enrolleeEmpty = enrolleePanel.querySelector('.search-empty');
+
       function filterEnrollees() {
         var query = normalized(enrolleeSearch.value).toLocaleLowerCase();
         var batch = enrolleeBatch.value;

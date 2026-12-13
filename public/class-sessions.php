@@ -31,15 +31,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         save_data('class_attendance', $attendance);
         flash('ok', 'Class session and its attendance record deleted.');
     }
-    header('Location: class-sessions.php');
+    header('Location: class-sessions.php#session-register');
     exit;
 }
 usort($sessions, fn($a, $b) => strcmp($a['class_date'], $b['class_date']));
 $page_title = 'Class Session Management';
+$bodyClass = 'class-sessions-page';
 $active = 'leadership';
 $subtitle = 'Admin only · Schedule classes and manage attendance';
 include __DIR__ . '/includes/header.php';
 ?>
+<section class="dashboard-folder-home" id="class-session-folders" aria-labelledby="classSessionFolderTitle">
+    <div class="folder-section-heading"><div><small>LEADERSHIP DEVELOPMENT</small><h2 id="classSessionFolderTitle">Class Session folders</h2><p>Choose a folder to view one part of class session management.</p></div></div>
+    <a class="btn ghost small class-session-back-link" href="leadership.php#leadership-folders">← Back to Leadership folders</a>
+    <div class="dashboard-folder-grid">
+        <a class="dashboard-folder folder-events" href="#session-register"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/></svg></span><strong>Session Register</strong><span>Review sessions and take attendance</span><small><?= count($sessions) ?> sessions <b aria-hidden="true">→</b></small></a>
+        <a class="dashboard-folder folder-attendance" href="#create-session"><span class="folder-tab"></span><span class="folder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span><strong>Create Class Session</strong><span>Schedule a lesson for a batch</span><small>Session setup <b aria-hidden="true">→</b></small></a>
+    </div>
+</section>
+<div class="dashboard-folder-toolbar" id="classSessionFolderToolbar" hidden>
+    <a class="btn ghost small" href="#class-session-folders">← All folders</a>
+    <span id="activeClassSessionFolderName"></span>
+</div>
 <section class="ld-folders" aria-label="Leadership Development folders">
     <a class="ld-folder folder-enroll" href="leadership.php#enroll-student"><span class="ld-folder-icon">＋</span><strong>Enroll a Student</strong><small>Add a student and assign a batch</small><span class="ld-folder-meta">Enrollment</span><span class="ld-folder-arrow" aria-hidden="true">→</span></a>
     <a class="ld-folder folder-manage active" href="#create-session"><span class="ld-folder-icon">▦</span><strong>Class Session Management</strong><small>Create sessions and record class attendance</small><span class="ld-folder-meta">Manage classes</span><span class="ld-folder-arrow" aria-hidden="true">→</span></a>
@@ -47,7 +60,7 @@ include __DIR__ . '/includes/header.php';
     <a class="ld-folder folder-schedule" href="#session-register"><span class="ld-folder-icon">✓</span><strong>Scheduled Class Sessions</strong><small>View scheduled lessons, teachers, and batches</small><span class="ld-folder-meta"><?= count($sessions) ?> sessions</span><span class="ld-folder-arrow" aria-hidden="true">→</span></a>
 </section>
 <section class="session-management-layout">
-    <div class="card" id="create-session">
+    <div class="card class-session-folder-content" id="create-session" data-folder-name="Create Class Session">
         <h2>Create Class Session</h2>
         <form method="post"><input type="hidden" name="action" value="create">
             <div class="field"><label for="teacher">Teacher</label><select id="teacher" name="teacher_id" required><?php foreach ($teachers as $row): ?><option value="<?= (int)$row['id'] ?>"><?= h($row['name']) ?></option><?php endforeach; ?></select></div>
@@ -68,7 +81,7 @@ include __DIR__ . '/includes/header.php';
             <button class="btn" type="submit">Create Session</button>
         </form>
     </div>
-    <div class="card" id="session-register">
+    <div class="card class-session-folder-content" id="session-register" data-folder-name="Session Register">
         <h2>Session Register</h2>
         <div class="table-wrap">
             <table>
@@ -103,4 +116,47 @@ include __DIR__ . '/includes/header.php';
             </table>
         </div>
     </div>
+</section>
+<script>
+  (function() {
+    var folderHome = document.getElementById('class-session-folders');
+    var toolbar = document.getElementById('classSessionFolderToolbar');
+    var folderName = document.getElementById('activeClassSessionFolderName');
+    var contents = Array.prototype.slice.call(document.querySelectorAll('.class-session-folder-content'));
+    var links = Array.prototype.slice.call(folderHome.querySelectorAll('.dashboard-folder'));
+
+    function showFolder(id, smooth) {
+      var target = contents.find(function(section) { return section.id === id; });
+      if (!target) {
+        contents.forEach(function(section) { section.hidden = true; });
+        links.forEach(function(link) { link.classList.remove('active'); });
+        folderHome.hidden = false;
+        toolbar.hidden = true;
+        if (smooth) folderHome.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      folderHome.hidden = true;
+      toolbar.hidden = false;
+      folderName.textContent = target.dataset.folderName;
+      contents.forEach(function(section) { section.hidden = section !== target; });
+      links.forEach(function(link) { link.classList.toggle('active', link.hash === '#' + id); });
+      if (smooth) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    links.forEach(function(link) {
+      link.addEventListener('click', function(event) {
+        event.preventDefault();
+        history.pushState(null, '', link.hash);
+        showFolder(link.hash.slice(1), true);
+      });
+    });
+    toolbar.querySelector('a').addEventListener('click', function(event) {
+      event.preventDefault();
+      history.pushState(null, '', '#class-session-folders');
+      showFolder('class-session-folders', true);
+    });
+    window.addEventListener('popstate', function() { showFolder(window.location.hash.slice(1), false); });
+    showFolder(window.location.hash.slice(1), false);
+  })();
+</script>
     <?php include __DIR__ . '/includes/footer.php'; ?>

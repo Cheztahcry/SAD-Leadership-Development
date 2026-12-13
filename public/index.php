@@ -93,8 +93,9 @@ include __DIR__ . '/includes/header.php';
         </ul><?php else: ?><p class="empty-note">No events on this date.</p><?php endif; ?>
     </div>
   </div>
-  <div class="card upcoming-card"><small class="eyebrow">Save the date</small>
-    <h2>Upcoming Events</h2>
+  <div class="card upcoming-card">
+    <div class="upcoming-heading"><div><small class="eyebrow">SAVE THE DATE</small><h2>Event Reminders</h2></div><span class="event-reminder-count"><?= count($upcoming) ?> planned</span></div>
+    <p class="upcoming-intro">Keep track of church gatherings and upcoming activities.</p>
     <?php if ($upcoming): ?><ul class="event-list"><?php foreach ($upcoming as $e): ?>
           <li class="detail-trigger" tabindex="0" role="button" data-title="<?= h($e['title']) ?>" data-date="<?= h(date('F j, Y', strtotime($e['date']))) ?>" data-time="<?= h(fmt_time($e['time'])) ?>" data-place="<?= h($e['place']) ?>">
             <div class="when"><small><?= h(date('M', strtotime($e['date']))) ?></small><b><?= h(date('j', strtotime($e['date']))) ?></b></div>
