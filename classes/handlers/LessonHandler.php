@@ -17,7 +17,7 @@ class LessonHandler
 
     public function addLesson(): void
     {
-        AccountHandler::requireAdminJson();
+        //AccountHandler::requireAdminJson();
         header('Content-Type: application/json');
 
         $lessonNo    = filter_var($_POST['lesson_no'] ?? null, FILTER_VALIDATE_INT);
@@ -41,7 +41,7 @@ class LessonHandler
 
     public function editLesson(): void
     {
-        AccountHandler::requireAdminJson();
+        //AccountHandler::requireAdminJson();
         header('Content-Type: application/json');
 
         $lessonId    = filter_var($_POST['lesson_id'] ?? null, FILTER_VALIDATE_INT);
@@ -66,7 +66,7 @@ class LessonHandler
 
     public function removeLesson(): void
     {
-        AccountHandler::requireAdminJson();
+        //AccountHandler::requireAdminJson();
         header('Content-Type: application/json');
 
         $lessonId = filter_var($_POST['lesson_id'] ?? null, FILTER_VALIDATE_INT);
