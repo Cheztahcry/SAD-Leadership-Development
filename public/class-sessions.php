@@ -1,6 +1,5 @@
 <?php
 require_once dirname(__DIR__) . '/vendor/autoload.php';
-
 use Handlers\AccountHandler;
 $page_title = 'Class Session Management';
 $bodyClass  = 'class-sessions-page';
