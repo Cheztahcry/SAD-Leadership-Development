@@ -12,6 +12,7 @@ use Handlers\ClassSessionHandler;
 use Handlers\LessonHandler;
 use Handlers\FeedbackHandler;
 use Handlers\EnrollmentHandler;
+use Handlers\AttendanceHandler;
 
 class Router
 {
@@ -297,6 +298,19 @@ class Router
         if ($path === '/events/update' && $method === 'POST') {
             $handler = new EventHandler();
             $handler->updateEvent();
+            return;
+        }
+
+        // Daily Ministry Attendance
+        if ($path === '/attendance' && $method === 'GET') {
+            $handler = new AttendanceHandler();
+            $handler->getAttendance();
+            return;
+        }
+
+        if ($path === '/attendance/save' && $method === 'POST') {
+            $handler = new AttendanceHandler();
+            $handler->saveAttendance();
             return;
         }
 
