@@ -145,7 +145,9 @@ $(document).ready(function () {
                     const db = (b.event_date || b.date) + (b.event_time || b.time || '');
                     return da.localeCompare(db);
                 });
-
+            
+            renderSelectedDateEvents();
+            markCalendarEvents(cachedEvents);
             $('#statUpcomingEvents').text(upcomingEvents.length);
             $('#folderEventsCount').text(upcomingEvents.length);
 
@@ -790,4 +792,148 @@ $(document).ready(function () {
     $(window).on('feedback:created', function () {
         loadFeedback();
     });
+
+// ==========================================
+    // 8. DAILY MINISTRY ATTENDANCE CHECKLIST
+    // ==========================================
+    function markCalendarEvents(events) {
+        const countsByDate = {};
+        (events || []).forEach(function (e) {
+            const d = e.event_date || e.date;
+            if (d) countsByDate[d] = (countsByDate[d] || 0) + 1;
+        });
+
+        $('.cal-grid a.cal-cell').each(function () {
+            const href = $(this).attr('href') || '';
+            const match = href.match(/[?&]d=(\d{4}-\d{2}-\d{2})/);
+            if (!match) return;
+            const cellDate = match[1];
+            const evCount = countsByDate[cellDate] || 0;
+
+            $(this).find('.dot').remove();
+            $(this).toggleClass('has-event', evCount > 0);
+            if (evCount > 0) {
+                $(this).append(`<span class="dot" title="${evCount} event(s)"></span>`);
+            }
+        });
+    }
+
+    function updateSelectedCalendarCount(presentCount) {
+        const $selectedCell = $('.cal-grid a.cal-cell.selected');
+        if (!$selectedCell.length) return;
+        $selectedCell.find('.count').remove();
+        if (presentCount > 0) {
+            $selectedCell.append(`<span class="count" title="Present">${presentCount}</span>`);
+        }
+    }
+
+    function renderSelectedDateEvents() {
+        const $box = $('#selectedDateEvents');
+        if (!$box.length) return;
+
+        const dayEvents = cachedEvents.filter(e => (e.event_date || e.date) === selectedDate);
+        if (!dayEvents.length) {
+            $box.html('<p class="empty-note">No scheduled events on this date.</p>');
+            return;
+        }
+
+        const items = dayEvents.map(e => {
+            const title = e.event_title || e.title || '';
+            const time = formatTime12h(e.event_time || e.time || '');
+            const place = e.location || e.place || '';
+            return `<div class="tag" style="margin:0 6px 10px 0;display:inline-block;">${escapeHtml(title)} · ${escapeHtml(time)} (${escapeHtml(place)})</div>`;
+        }).join('');
+
+        $box.html(items);
+    }
+
+    function updateAttendanceCounters() {
+        const total = $('#attendanceCheckList input[type="checkbox"]').length;
+        const present = $('#attendanceCheckList input[type="checkbox"]:checked').length;
+        const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+
+        $('#attendancePresentCount').text(present);
+        $('#attendanceTotalCount').text(total);
+        $('#statPresentToday').text(present);
+        $('#statAttendanceRate').text(`${rate}%`);
+        $('#folderPresentCount').text(present);
+        updateSelectedCalendarCount(present);
+    }
+
+    function loadDailyAttendance() {
+        const $list = $('#attendanceCheckList');
+        if (!$list.length) return;
+
+        $('#saveAttendanceBtn').hide();
+
+        $.ajax({
+            url: '/api.php/attendance',
+            type: 'GET',
+            dataType: 'json',
+            data: { date: selectedDate },
+            cache: false
+        }).done(function (res) {
+            const rows = res.records || [];
+            $list.empty();
+
+            if (!rows.length) {
+                $('#attendanceEmptyNote').text('No registered members yet.').show();
+                $('#saveAttendanceBtn').hide();
+                updateAttendanceCounters();
+                return;
+            }
+
+            $('#attendanceEmptyNote').hide();
+            $('#saveAttendanceBtn').show();
+
+            rows.forEach(function (m) {
+                const fullName = `${m.last_name}, ${m.first_name}${m.middle_name ? ' ' + m.middle_name : ''}`;
+                const meta = [m.community, m.cell_leader].filter(Boolean).join(' · ');
+                const checkedAttr = m.is_present ? 'checked' : '';
+
+                $list.append(`
+                    <label class="check-item">
+                        <input type="checkbox" name="member_ids[]" value="${escapeHtml(m.member_id)}" ${checkedAttr}>
+                        <span><strong>${escapeHtml(fullName)}</strong>${meta ? ` <small>(${escapeHtml(meta)})</small>` : ''}</span>
+                    </label>
+                `);
+            });
+
+            updateAttendanceCounters();
+            renderSelectedDateEvents();
+        }).fail(function (xhr) {
+            $('#attendanceEmptyNote').text(`Unable to load attendance (${xhr.status}).`).show();
+            $('#saveAttendanceBtn').hide();
+        });
+    }
+
+    $(document).on('change', '#attendanceCheckList input[type="checkbox"]', updateAttendanceCounters);
+
+    $('#attendanceChecklistForm').on('submit', function (e) {
+        e.preventDefault();
+        const memberIds = $('#attendanceCheckList input[type="checkbox"]:checked')
+            .map(function () { return Number($(this).val()); })
+            .get();
+
+        $.ajax({
+            url: '/api.php/attendance/save',
+            method: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            data: JSON.stringify({
+                date: selectedDate,
+                member_ids: memberIds
+            }),
+            success: function (res) {
+                alert(res.message || 'Attendance saved.');
+                updateAttendanceCounters();
+            },
+            error: function (xhr) {
+                const res = xhr.responseJSON;
+                alert(res && res.message ? res.message : 'Unable to save attendance.');
+            }
+        });
+    });
+
+    loadDailyAttendance();
 });
