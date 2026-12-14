@@ -1,0 +1,72 @@
+[
+    {
+        "id": 1,
+        "surname": "Dela Cruz",
+        "firstname": "Juan",
+        "gender": "M",
+        "registered": "2026-11-24"
+    },
+    {
+        "id": 2,
+        "surname": "Santos",
+        "firstname": "Maria",
+        "gender": "F",
+        "registered": "2026-11-26"
+    },
+    {
+        "id": 3,
+        "surname": "Reyes",
+        "firstname": "Pedro",
+        "gender": "M",
+        "registered": "2026-11-28"
+    },
+    {
+        "id": 4,
+        "surname": "Garcia",
+        "firstname": "Ana",
+        "gender": "F",
+        "registered": "2026-11-30"
+    },
+    {
+        "id": 5,
+        "surname": "Mendoza",
+        "firstname": "Joshua",
+        "gender": "M",
+        "registered": "2026-12-02"
+    },
+    {
+        "id": 6,
+        "surname": "Bautista",
+        "firstname": "Grace",
+        "gender": "F",
+        "registered": "2026-12-04"
+    },
+    {
+        "id": 7,
+        "surname": "Villanueva",
+        "firstname": "Samuel",
+        "gender": "M",
+        "registered": "2026-12-06"
+    },
+    {
+        "id": 8,
+        "surname": "Aquino",
+        "firstname": "Ruth",
+        "gender": "F",
+        "registered": "2026-12-08"
+    },
+    {
+        "id": 9,
+        "surname": "Ramos",
+        "firstname": "Daniel",
+        "gender": "M",
+        "registered": "2026-12-10"
+    },
+    {
+        "id": 10,
+        "surname": "Flores",
+        "firstname": "Esther",
+        "gender": "F",
+        "registered": "2026-12-12"
+    }
+]

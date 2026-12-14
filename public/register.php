@@ -3,13 +3,15 @@ require_once __DIR__ . '/includes/functions.php';
 
 $cellLeaders = ['LD 1', 'LD 2', 'LD 3', 'LD 4'];
 $communities = ['Kid', 'Teen', 'Young Adult', 'Woman', 'Man'];
+$communityPrefill = trim($_GET['community'] ?? '');
 
 $page_title = 'Register';
 $active = 'register';
+$bodyClass = 'register-page';
 $subtitle = 'Become a registered member of ' . CHURCH_NAME;
 include __DIR__ . '/includes/header.php';
 ?>
-<div class="card form-wrap">
+<div class="card form-wrap register-form-card" id="registerFormCard">
   <h2>Member Registration</h2>
   <div id="registerAlert" class="alert" hidden></div>
   <form id="memberRegisterForm" method="post" autocomplete="off">
@@ -19,8 +21,8 @@ include __DIR__ . '/includes/header.php';
     <div class="field"><label for="firstname">First name</label>
       <input type="text" id="firstname" name="firstname" required maxlength="60">
     </div>
-    <div class="field"><label for="middle-name">Middle Name</label>
-      <input type="text" id="middle-name" name="middle_name" required maxlength="60" autocomplete="additional-name">
+    <div class="field"><label for="middle-name">Middle Name (optional)</label>
+      <input type="text" id="middle-name" name="middle_name" maxlength="60" autocomplete="additional-name">
     </div>
     <div class="row2 registration-meta">
       <div class="field"><label for="date">Date of registration</label>
@@ -47,7 +49,7 @@ include __DIR__ . '/includes/header.php';
         </select>
       </div>
       <div class="field"><label for="network-leader">Network Leader</label>
-        <select id="network-leader" name="leader_id">
+        <select id="network-leader" name="leader_id" required>
           <option value="">Select a Network Leader</option>
         </select>
       </div>
@@ -57,7 +59,7 @@ include __DIR__ . '/includes/header.php';
         <select id="community" name="community" required>
           <option value="">Select a Community</option>
           <?php foreach ($communities as $community): ?>
-            <option value="<?= h($community) ?>"><?= h($community) ?></option>
+            <option value="<?= h($community) ?>" <?= $communityPrefill === $community ? 'selected' : '' ?>><?= h($community) ?></option>
           <?php endforeach; ?>
         </select>
       </div>
@@ -78,6 +80,16 @@ include __DIR__ . '/includes/header.php';
   </form>
 </div>
 
+<div class="registration-success-backdrop" id="registrationSuccessBackdrop" hidden>
+  <section class="registration-success-modal" role="dialog" aria-modal="true" aria-labelledby="registrationSuccessTitle" aria-describedby="registrationSuccessMessage">
+    <span class="registration-success-mark" aria-hidden="true">✓</span>
+    <h2 id="registrationSuccessTitle">Thank you for registering!</h2>
+    <p id="registrationSuccessMessage"></p>
+    <p>You can register another person using the button below.</p>
+    <button class="btn" type="button" id="registerAnother">Register Another</button>
+  </section>
+</div>
+
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="/js/register.js?v=2<?= filemtime(__DIR__ . '/js/admin.js') ?>" data-ym="<?= h($ym) ?>" data-selected="<?= h($selected) ?>"></script>
+<script src="/js/register.js?v=<?= filemtime(__DIR__ . '/js/register.js') ?>"></script>
 <?php include __DIR__ . '/includes/footer.php'; ?>

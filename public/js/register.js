@@ -1,8 +1,12 @@
 $(function () {
   const $form = $('#memberRegisterForm');
+  const $formCard = $('#registerFormCard');
   const $alert = $('#registerAlert');
   const $leaderSelect = $('#network-leader');
   const $submitBtn = $('#registerSubmitBtn');
+  const $phone = $('#phone');
+  const $modal = $('#registrationSuccessBackdrop');
+  const $modalMsg = $('#registrationSuccessMessage');
 
   function showAlert(type, message) {
     $alert
@@ -11,6 +15,11 @@ $(function () {
       .text(message)
       .prop('hidden', false);
   }
+
+  // Enforce 11-digit numeric phone format from original frontend
+  $phone.on('input', function () {
+    this.value = this.value.replace(/\D/g, '').slice(0, 11);
+  });
 
   // Load Network Leaders from PostgreSQL API
   $.getJSON('/api.php/network-leaders')
@@ -27,6 +36,15 @@ $(function () {
       }
     });
 
+  // Reset modal and show form again
+  $('#registerAnother').on('click', function () {
+    $modal.prop('hidden', true);
+    $formCard.prop('hidden', false);
+    $form[0].reset();
+    $formCard[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#surname').trigger('focus');
+  });
+
   $form.on('submit', function (e) {
     e.preventDefault();
     $alert.prop('hidden', true);
@@ -41,7 +59,7 @@ $(function () {
       cell_leader: $('#cell-leader').val(),
       leader_id: $leaderSelect.val() || null,
       community: $('#community').val(),
-      phone: $.trim($('#phone').val()),
+      phone: $.trim($phone.val()),
       messenger: $.trim($('#messenger').val()),
       email: $.trim($('#email').val())
     };
@@ -57,8 +75,15 @@ $(function () {
     })
       .done(function (res) {
         if (res.success) {
-          showAlert('ok', `Thank you, ${payload.first_name} ${payload.surname}. Your registration is waiting for administrator approval.`);
-          $form[0].reset();
+          const msg = `Thank you, ${payload.first_name} ${payload.surname}. Your registration is waiting for administrator approval.`;
+          if ($modal.length) {
+            $modalMsg.text(msg);
+            $formCard.prop('hidden', true);
+            $modal.prop('hidden', false);
+          } else {
+            showAlert('ok', msg);
+            $form[0].reset();
+          }
         } else {
           showAlert('err', res.message || 'Registration failed.');
         }

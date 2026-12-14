@@ -25,6 +25,7 @@
   </section>
 </div>
 <script src="/js/app.js"></script>
+<script src="/js/layout.js?v=<?= filemtime(__DIR__ . '/../js/layout.js') ?>"></script>
 </body>
 
 </html>
