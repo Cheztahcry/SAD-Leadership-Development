@@ -4786,6 +4786,19 @@ body.register-page::before {
   backdrop-filter: blur(3px);
 }
 
+.register-page .content {
+  min-height: calc(100vh - 180px);
+  place-items: center;
+}
+
+.register-form-card h2 {
+  text-align: center;
+}
+
+.register-form-card form {
+  margin-inline: auto;
+}
+
 body.login-page {
   position: relative;
   isolation: isolate;
