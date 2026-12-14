@@ -17,7 +17,7 @@ class BatchHandler
 
     public function addBatch(): void
     {
-        AccountHandler::requireAdminJson();
+        //AccountHandler::requireAdminJson();
         header('Content-Type: application/json');
 
         $batchName = trim($_POST['batch_name'] ?? '');
@@ -42,7 +42,7 @@ class BatchHandler
 
     public function editBatch(): void
     {
-        AccountHandler::requireAdminJson();
+        //AccountHandler::requireAdminJson();
         header('Content-Type: application/json');
 
         $batchId   = filter_var($_POST['batch_id'] ?? null, FILTER_VALIDATE_INT);
@@ -68,7 +68,7 @@ class BatchHandler
 
     public function removeBatch(): void
     {
-        AccountHandler::requireAdminJson();
+        //AccountHandler::requireAdminJson();
         header('Content-Type: application/json');
 
         $batchId = filter_var($_POST['batch_id'] ?? null, FILTER_VALIDATE_INT);
