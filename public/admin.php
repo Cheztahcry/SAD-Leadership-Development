@@ -759,7 +759,7 @@ include __DIR__ . '/includes/header.php';
         <div class="attendance-student-list">
         <div class="check-list dashboard-check-list" id="attendanceStudentList">
           <?php foreach ($members as $m): ?>
-            <label class="attendance-student-row" data-student-name="<?= h(norm($m['firstname'] . ' ' . $m['surname'])) ?>"><input type="checkbox" name="present[]" value="<?= (int)$m['id'] ?>" <?= in_array($m['id'], $presentSel, true) ? 'checked' : '' ?>>
+            <label class="attendance-student-row" data-student-name="<?= h(norm(implode(' ', array_filter([$m['firstname'] ?? '', $m['middle_name'] ?? '', $m['surname'] ?? ''])))) ?>"><input type="checkbox" name="present[]" value="<?= (int)$m['id'] ?>" <?= in_array($m['id'], $presentSel, true) ? 'checked' : '' ?>>
               <div class="initial <?= strtolower($m['gender']) ?>"><?= h(strtoupper(substr($m['firstname'], 0, 1) . substr($m['surname'], 0, 1))) ?></div><strong><?= h($m['firstname'] . ' ' . $m['surname']) ?></strong>
             </label>
           <?php endforeach; ?>

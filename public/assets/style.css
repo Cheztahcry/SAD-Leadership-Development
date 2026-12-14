@@ -1032,6 +1032,11 @@ select:focus {
   font-size: 10px;
 }
 
+.attendance-student-row[hidden],
+#attendanceNoMatches[hidden] {
+  display: none;
+}
+
 .check-list label .initial {
   width: 27px;
   height: 27px;
