@@ -13,7 +13,7 @@ use Handlers\LessonHandler;
 use Handlers\FeedbackHandler;
 use Handlers\EnrollmentHandler;
 use Handlers\AttendanceHandler;
-
+use Handlers\ClassAttendanceHandler;
 class Router
 {
     public function dispatch(string $path, string $method): void
@@ -314,6 +314,18 @@ class Router
             return;
         }
 
+        // Class Attendance
+        if ($path === '/class-attendance' && $method === 'GET') {
+            $handler = new ClassAttendanceHandler();
+            $handler->getSessionAttendance();
+            return;
+        }
+
+        if ($path === '/class-attendance/save' && $method === 'POST') {
+            $handler = new ClassAttendanceHandler();
+            $handler->saveSessionAttendance();
+            return;
+        }
         http_response_code(404);
         echo "404 Not Found — Received: {$method} {$path}";
     }
