@@ -1,8 +1,13 @@
 <?php
+require_once dirname(__DIR__) . '/vendor/autoload.php';
 require_once __DIR__ . '/includes/functions.php';
 
+use Services\Events;
+
 [$ym, $selected] = calendar_params();
-$events = load_data('events');
+$eventsService = new Events();
+$events = $eventsService->getAll();
+
 $byDate = events_by_date($events);
 $marks = [];
 foreach ($byDate as $date => $list) $marks[$date] = ['events' => count($list)];
