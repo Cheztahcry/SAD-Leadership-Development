@@ -54,5 +54,13 @@
         "title": "Watch Night Service",
         "time": "21:00",
         "place": "Main Sanctuary"
+    },
+    {
+        "id": 9,
+        "date": "2026-12-17",
+        "title": "Examplw",
+        "time": "09:00",
+        "place": "Worship Hall",
+        "description": "Loremipsum"
     }
 ]

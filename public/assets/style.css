@@ -53,7 +53,7 @@ button,
 
 .app {
   display: flex;
-  width: min(1600px, calc(100% - 32px));
+  width: min(1800px, calc(100% - 32px));
   min-height: calc(100vh - 32px);
   margin: 16px auto;
   overflow: visible;
@@ -2049,6 +2049,11 @@ button:focus-visible {
   font-size: 12px;
 }
 
+.event-dialog #dialogDescription {
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+
 .dialog-close {
   position: absolute;
   top: 12px;
@@ -3078,12 +3083,17 @@ button:not(.btn) {
 }
 
 .enrollee-filters {
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   align-items: end;
 }
 
-.enrollee-filters .panel-search {
-  grid-column: auto;
+.enrollee-search-row {
+  margin-top: 12px;
+}
+
+.enrollee-search-row .panel-search {
+  width: 100%;
+  max-width: none;
 }
 
 .enrollee-directory-wrap {
@@ -3350,10 +3360,9 @@ button:not(.btn) {
 }
 
 .enrollment-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(250px, .38fr);
-  align-items: stretch;
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .enrollment-selection-panel,
@@ -3373,6 +3382,19 @@ button:not(.btn) {
   display: block;
   margin-top: 2px;
   color: #4f594f;
+}
+
+.enrollment-member-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 190px));
+  justify-content: start;
+  gap: 10px 12px;
+  margin: 12px 0 0;
+}
+
+.enrollment-member-filters .field {
+  min-width: 0;
+  margin: 0;
 }
 
 .enrollment-list-tools {
@@ -3396,28 +3418,41 @@ button:not(.btn) {
 
 .enrollment-member-list {
   max-height: 430px;
+  overflow-x: clip;
   overflow-y: auto;
   border: 1px solid #8d998d;
   border-radius: 12px;
   background: #fff;
 }
 
-.enrollment-member-row {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 8px 12px;
-  border-bottom: 1px solid #e1e5e0;
-  cursor: pointer;
+.enrollment-member-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
-.enrollment-member-row:last-child {
+.enrollment-member-table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: #f2f7f1;
+  text-align: left;
+}
+
+.enrollment-member-table th,
+.enrollment-member-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #e1e5e0;
+  vertical-align: middle;
+}
+
+.enrollment-member-table tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.enrollment-member-row:hover {
+.enrollment-member-table tbody tr:hover {
   background: #f3f8f3;
 }
 
@@ -3434,18 +3469,47 @@ button:not(.btn) {
   font-weight: 650;
 }
 
-.enrollment-member-row > small {
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #edf2ed;
-  color: #525d52;
-  text-align: right;
+.enrollment-member-table td:first-child {
+  width: 52px;
+  text-align: center;
+}
+
+.enrollment-pagination-bar {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.enrollment-pagination-bar .field {
+  width: 150px;
+  margin: 0;
+}
+
+.enrollment-pagination-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1;
+  gap: 8px;
+}
+
+#enrollment-page-summary {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.enrollment-pagination-controls .btn:disabled {
+  cursor: not-allowed;
+  opacity: .5;
 }
 
 .enrollment-assignment-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, auto);
+  align-items: end;
+  gap: 16px;
   background: #f2f7f1;
 }
 
@@ -3474,28 +3538,39 @@ button:not(.btn) {
 }
 
 .enrollment-assignment-panel .btn {
-  width: 100%;
+  min-width: 170px;
   min-height: 48px;
 }
 
 @media (max-width: 560px) {
-  .enrollment-form {
-    grid-template-columns: 1fr;
-  }
-
   .enrollment-selection-panel,
   .enrollment-assignment-panel {
     padding: 14px;
   }
 
-  .enrollment-member-row {
-    grid-template-columns: 20px minmax(0, 1fr);
+  .enrollment-assignment-panel {
+    grid-template-columns: 1fr;
   }
 
-  .enrollment-member-row > small {
-    grid-column: 2;
-    margin-top: -6px;
-    text-align: left;
+  .enrollment-assignment-panel .btn {
+    width: 100%;
+  }
+
+  .enrollment-member-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .enrollment-pagination-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .enrollment-pagination-bar .field {
+    width: 100%;
+  }
+
+  .enrollment-pagination-controls {
+    flex-wrap: wrap;
   }
 }
 
@@ -4241,12 +4316,39 @@ textarea:focus-visible, [tabindex]:focus-visible {
   overflow-x: clip;
 }
 
+table {
+  width: 100%;
+  max-width: 100%;
+  table-layout: fixed;
+}
+
+table th,
+table td {
+  min-width: 0;
+  padding: 10px 8px;
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
 .pending-table,
 .member-directory-table {
   width: 100%;
   min-width: 0;
   max-width: 100%;
   table-layout: fixed;
+}
+
+.pending-table th,
+.pending-table td,
+.member-directory-table th,
+.member-directory-table td {
+  padding: 9px 7px;
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 table th,
@@ -4394,6 +4496,8 @@ table td,
 }
 
 .event-editor .event-title-field { grid-column: 1 / -1; }
+.event-editor .event-description-field { grid-column: 1 / -1; }
+.event-editor .event-description-field textarea { min-height: 100px; resize: vertical; }
 .event-editor form > .btn,
 .event-editor form > .btn + .btn { justify-self: start; }
 
@@ -4445,6 +4549,15 @@ table td,
   transition: transform .16s ease, border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
 }
 
+.home-page .event-reminder {
+  cursor: pointer;
+}
+
+.home-page .event-reminder:focus-visible {
+  outline: 3px solid rgba(17, 106, 42, .35);
+  outline-offset: 2px;
+}
+
 @media (hover: hover) {
   .selected-events .event-reminder:hover,
   .upcoming-card .event-reminder:hover {
@@ -4476,7 +4589,7 @@ table td,
 }
 
 .home-footer {
-  grid-template-columns: minmax(0, 1.35fr) minmax(130px, .8fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 26px;
   padding: 32px;
@@ -4496,10 +4609,15 @@ table td,
 .home-footer .footer-visit-us > a,
 .home-footer .footer-contact-item { font-size: 13px; }
 
-.footer-contact { min-width: 0; }
+.footer-contact {
+  min-width: 0;
+  justify-items: center;
+  text-align: center;
+}
 .home-footer .footer-contact-item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
   gap: 10px;
   min-width: 0;
   line-height: 1.5;
@@ -4534,6 +4652,7 @@ table td,
   .home-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-footer .footer-brand,
   .home-footer .footer-bottom { grid-column: 1 / -1; }
+  .home-footer .footer-contact { grid-column: 1 / -1; }
 }
 
 @media (max-width: 480px) {

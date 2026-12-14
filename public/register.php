@@ -2,8 +2,8 @@
 require_once __DIR__ . '/includes/functions.php';
 
 $old = ['surname' => '', 'firstname' => '', 'middle_name' => '', 'birthday' => '', 'date' => date('Y-m-d'), 'gender' => '', 'cell_leader' => '', 'network_leader' => '', 'community' => '', 'phone' => '', 'messenger' => '', 'email' => ''];
-$cellLeaders = ['LD 1', 'LD 2', 'LD 3','LD 4'];
-$networkLeaders = ['Network Leader 1', 'Network Leader 2', 'Network Leader 3'];
+$cellLeaders = cell_leader_options();
+$networkLeaders = network_leader_options();
 $communities = ['Kid', 'Teen', 'Young Adult', 'Woman', 'Man'];
 $communityPrefill = clean($_GET['community'] ?? '');
 if (in_array($communityPrefill, $communities, true)) $old['community'] = $communityPrefill;
