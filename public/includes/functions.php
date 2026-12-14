@@ -15,7 +15,7 @@ function load_data(string $name): array
 }
 function save_data(string $name, array $data): void
 {
-    file_put_contents(DATA_DIR . $name . '.json', json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
+    return;
 }
 function h($s): string
 {
