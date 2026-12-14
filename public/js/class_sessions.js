@@ -183,6 +183,13 @@ $(document).ready(function () {
     // ==========================================
     // 4. CREATE / UPDATE / DELETE HANDLERS
     // ==========================================
+    $('#delivery').on('change', function () {
+        const isOnline = $(this).val() === 'Online';
+        $('#room-type').prop('disabled', isOnline);
+        if (isOnline) {
+            $('#room-type').val('');
+        }
+    }).trigger('change');
     function resetForm() {
         $('#classSessionForm')[0].reset();
         $('#sessionClassId').val(0);
@@ -240,7 +247,7 @@ $(document).ready(function () {
         $('#lesson').val(session.lesson_id);
         $('#batch').val(session.batch_id);
         $('#class-date').val(session.class_date);
-        $('#delivery').val(session.delivery_mode);
+        $('#delivery').val(session.delivery_mode).trigger('change');
         $('#room-type').val(session.room_type || '');
 
         $('#sessionFormHeading').text('Edit Class Session');

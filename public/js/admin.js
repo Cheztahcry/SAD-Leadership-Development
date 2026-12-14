@@ -13,8 +13,9 @@ $(document).ready(function () {
 
     function displayDate(value) {
         if (!value) return '';
-        const parts = value.split('-');
-        return parts.length === 3 ? `${parts[1]}/${parts[2]}/${parts[0]}` : value;
+        const dateOnly = String(value).split(/[T ]/)[0];
+        const parts = dateOnly.split('-');
+        return parts.length === 3 ? `${parts[1]}/${parts[2]}/${parts[0]}` : dateOnly;
     }
 
     function formatTime12h(timeStr) {
@@ -27,7 +28,9 @@ $(document).ready(function () {
         return `${h}:${mStr || '00'} ${ampm}`;
     }
 
-    // 1. Dashboard Folder Switching
+    // ==========================================
+    // 1. DASHBOARD FOLDER SWITCHING
+    // ==========================================
     const $folderHome = $('#dashboard-folders');
     const $folderToolbar = $('#dashboardFolderToolbar');
     const $folderName = $('#activeFolderName');
@@ -76,53 +79,80 @@ $(document).ready(function () {
 
     showDashboardFolder();
 
-    // 2. Load Batches into Recent Enrollees Filter (Backend Endpoint Ready)
+    // ==========================================
+    // 2. LOAD BATCHES & NETWORK LEADERS
+    // ==========================================
+    let cachedNetworkLeaders = [];
+
     $.getJSON('/api.php/batches', function (res) {
         const $batchSelect = $('#enrolleeBatch');
-        (res.data || []).forEach(function (b) {
-            $batchSelect.append(`<option value="${b.batch_id}">${escapeHtml(b.batch_name)}</option>`);
+        (res.records || res.data || []).forEach(function (b) {
+            $batchSelect.append(`<option value="${escapeHtml(b.batch_id)}">${escapeHtml(b.batch_name)}</option>`);
         });
     });
 
-    // 3. Events Panel (Connected to Backend /events)
-    const $eventEditor = $('#eventEditor');
-    const $eventForm = $('#eventForm');
-
-    $('#toggleEventForm').on('click', function () {
-        $eventEditor.toggleClass('open');
+    $.getJSON('/api.php/network-leaders', function (res) {
+        cachedNetworkLeaders = res.records || res.data || [];
+        const $filterSelect = $('#memberNetworkLeader');
+        if ($filterSelect.length && cachedNetworkLeaders.length) {
+            $filterSelect.find('option:not(:first)').remove();
+            cachedNetworkLeaders.forEach(function (l) {
+                const name = l.full_name || `${l.first_name || ''} ${l.last_name || ''}`.trim();
+                if (name) {
+                    $filterSelect.append(`<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`);
+                }
+            });
+        }
     });
 
-    $('#cancelEventEdit').on('click', function () {
+    // ==========================================
+    // 3. UPCOMING EVENTS (CREATE / EDIT / DELETE)
+    // ==========================================
+    const $eventEditor = $('#eventEditor');
+    const $eventForm = $('#eventForm');
+    let cachedEvents = [];
+
+    function resetEventForm() {
         $eventForm[0].reset();
         $('#eventId').val(0);
         $('#edate').val(selectedDate);
         $('#eventPanelTitle').text('Upcoming Events');
         $('#eventSubmitBtn').text('Add Event');
-        $(this).prop('hidden', true);
+        $('#cancelEventEdit').prop('hidden', true);
         $eventEditor.removeClass('open');
+    }
+
+    $('#toggleEventForm').on('click', function () {
+        if (Number($('#eventId').val()) > 0) {
+            resetEventForm();
+            $eventEditor.addClass('open');
+            return;
+        }
+        $eventEditor.toggleClass('open');
     });
+
+    $('#cancelEventEdit').on('click', resetEventForm);
 
     function loadEvents() {
         $.getJSON('/api.php/events', function (res) {
-            const events = res.events || res.data || [];
+            cachedEvents = res.events || res.data || [];
             const today = new Date().toISOString().slice(0, 10);
 
-            const upcomingCount = events.filter(e => (e.event_date || e.date) >= today).length;
-            $('#statUpcomingEvents').text(upcomingCount);
-            $('#folderEventsCount').text(upcomingCount);
+            const upcomingEvents = cachedEvents
+                .filter(e => (e.event_date || e.date || '') >= today)
+                .sort((a, b) => {
+                    const da = (a.event_date || a.date) + (a.event_time || a.time || '');
+                    const db = (b.event_date || b.date) + (b.event_time || b.time || '');
+                    return da.localeCompare(db);
+                });
 
-            const monthEvents = events
-            .filter(e => (e.event_date || e.date || '') >= today)
-            .sort((a, b) => {
-                const da = (a.event_date || a.date) + (a.event_time || a.time || '');
-                const db = (b.event_date || b.date) + (b.event_time || b.time || '');
-                return da.localeCompare(db);
-            });
+            $('#statUpcomingEvents').text(upcomingEvents.length);
+            $('#folderEventsCount').text(upcomingEvents.length);
 
             const $list = $('#eventListModern').empty();
             const $empty = $('#eventsEmptyNote');
 
-            if (!monthEvents.length) {
+            if (!upcomingEvents.length) {
                 $list.prop('hidden', true);
                 $empty.prop('hidden', false);
                 return;
@@ -131,7 +161,7 @@ $(document).ready(function () {
             $empty.prop('hidden', true);
             $list.prop('hidden', false);
 
-            monthEvents.forEach(function (e) {
+            upcomingEvents.forEach(function (e) {
                 const eventId = e.event_id || e.id;
                 const dateStr = e.event_date || e.date;
                 const title = e.event_title || e.title;
@@ -149,7 +179,8 @@ $(document).ready(function () {
                             <span>${escapeHtml(formatTime12h(timeStr))} · ${escapeHtml(place)}</span>
                         </div>
                         <div class="event-actions">
-                            <button type="button" class="text-button js-delete-event" data-id="${eventId}">Delete</button>
+                            <button type="button" class="text-button js-edit-event" data-id="${escapeHtml(eventId)}">Edit</button>
+                            <button type="button" class="text-button js-delete-event" data-id="${escapeHtml(eventId)}">Delete</button>
                         </div>
                     </article>
                 `);
@@ -159,6 +190,69 @@ $(document).ready(function () {
             $('#eventsEmptyNote').prop('hidden', false);
         });
     }
+
+    $('#eventListModern').on('click', '.js-edit-event', function () {
+        const eventId = Number($(this).data('id'));
+        const ev = cachedEvents.find(item => Number(item.event_id || item.id) === eventId);
+        if (!ev) return;
+
+        $('#eventId').val(eventId);
+        $('#title').val(ev.event_title || ev.title || '');
+        $('#edate').val(ev.event_date || ev.date || selectedDate);
+        $('#etime').val(String(ev.event_time || ev.time || '09:00').slice(0, 5));
+        $('#place').val(ev.location || ev.place || '');
+
+        $('#eventPanelTitle').text('Edit Event');
+        $('#eventSubmitBtn').text('Update Event');
+        $('#cancelEventEdit').prop('hidden', false);
+        $eventEditor.addClass('open');
+        $eventEditor[0].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    $eventForm.on('submit', function (e) {
+        e.preventDefault();
+        const eventId = Number($('#eventId').val() || 0);
+        const url = eventId > 0 ? '/api.php/events/update' : '/api.php/events/create';
+
+        $.ajax({
+            url: url,
+            type: 'POST',
+            dataType: 'json',
+            data: $eventForm.serialize(),
+            success: function (res) {
+                alert(res.message || (eventId > 0 ? 'Event updated.' : 'Event saved.'));
+                resetEventForm();
+                loadEvents();
+            },
+            error: function (xhr) {
+                const res = xhr.responseJSON;
+                alert(res && res.message ? res.message : 'Unable to save event.');
+            }
+        });
+    });
+
+    $('#eventListModern').on('click', '.js-delete-event', function () {
+        if (!confirm('Delete this event?')) return;
+        const eventId = $(this).data('id');
+        $.ajax({
+            url: '/api.php/events/delete',
+            type: 'POST',
+            dataType: 'json',
+            data: { event_id: eventId },
+            success: function (res) {
+                alert(res.message || 'Event deleted.');
+                loadEvents();
+            },
+            error: function (xhr) {
+                const res = xhr.responseJSON;
+                alert(res && res.message ? res.message : 'Unable to delete event.');
+            }
+        });
+    });
+
+    // ==========================================
+    // 4. PENDING REGISTRATIONS
+    // ==========================================
     function loadPendingRegistrations() {
         $.ajax({
             url: '/api.php/members/pending',
@@ -189,7 +283,7 @@ $(document).ready(function () {
                 const lastName = m.last_name || m.surname || '';
                 const submitted = m.registered_at || (m.created_at ? m.created_at.split(' ')[0] : '');
                 const messengerCell = m.messenger
-                    ? `<a href="${$('<div>').text(m.messenger).html()}" target="_blank" rel="noopener">Link</a>`
+                    ? `<a href="${escapeHtml(m.messenger)}" target="_blank" rel="noopener">Link</a>`
                     : '—';
 
                 const $tr = $('<tr>').append(
@@ -219,65 +313,27 @@ $(document).ready(function () {
         });
     }
 
-        function reviewPendingMember(memberId, action) {
-            $.ajax({
-                url: `/api.php/members/${action}`,
-                method: 'POST',
-                contentType: 'application/json',
-                dataType: 'json',
-                data: JSON.stringify({ member_id: memberId })
-            }).done(function (res) {
-                if (res.success) {
-                    loadPendingRegistrations();
-                    loadMemberResults(1);
-                }
-            });
-        }
-
-    $eventForm.on('submit', function (e) {
-        e.preventDefault();
+    function reviewPendingMember(memberId, action) {
         $.ajax({
-            url: '/api.php/events/create',
-            type: 'POST',
+            url: `/api.php/members/${action}`,
+            method: 'POST',
+            contentType: 'application/json',
             dataType: 'json',
-            data: $eventForm.serialize(),
-            success: function (res) {
-                alert(res.message || 'Event saved.');
-                $eventForm[0].reset();
-                $('#edate').val(selectedDate);
-                $eventEditor.removeClass('open');
-                loadEvents();
-            },
-            error: function (xhr) {
-                const res = xhr.responseJSON;
-                alert(res && res.message ? res.message : 'Unable to save event.');
+            data: JSON.stringify({ member_id: memberId })
+        }).done(function (res) {
+            if (res.success) {
+                loadPendingRegistrations();
+                loadMemberResults(1);
             }
         });
-    });
-
-    $('#eventListModern').on('click', '.js-delete-event', function () {
-        if (!confirm('Delete this event?')) return;
-        const eventId = $(this).data('id');
-        $.ajax({
-            url: '/api.php/events/delete',
-            type: 'POST',
-            dataType: 'json',
-            data: { event_id: eventId },
-            success: function (res) {
-                alert(res.message || 'Event deleted.');
-                loadEvents();
-            },
-            error: function (xhr) {
-                const res = xhr.responseJSON;
-                alert(res && res.message ? res.message : 'Delete endpoint not wired yet.');
-            }
-        });
-    });
+    }
 
     loadEvents();
     loadPendingRegistrations();
 
-    // 4. Member Directory Search & Pagination (Ready for /index.php/members)
+    // ==========================================
+    // 5. MEMBER DIRECTORY & EDIT MEMBER FOLDER
+    // ==========================================
     const $searchPanel = $('#recent');
     const $searchInput = $('#memberSearch');
     const $resultsBody = $('#memberSearchResults');
@@ -285,6 +341,7 @@ $(document).ready(function () {
     let searchTimer = null;
     let requestController = null;
     let latestRequest = 0;
+    let lastMemberRecords = [];
 
     function highlightText(element, value, query) {
         const text = String(value || '');
@@ -320,6 +377,7 @@ $(document).ready(function () {
         const tbody = $resultsBody[0];
         tbody.replaceChildren();
         const records = payload.records || [];
+        lastMemberRecords = records;
 
         if (!records.length) {
             tbody.innerHTML = '<tr><td colspan="11" class="empty-note">No Results Found</td></tr>';
@@ -438,31 +496,189 @@ $(document).ready(function () {
         loadMemberResults(1);
     }
 
-    // 5. Recent Enrollees Filter (Ready for /index.php/enrollments)
+    $(document).on('click', '.js-edit-member', function () {
+        const memberId = Number($(this).data('id'));
+        const member = lastMemberRecords.find(m => Number(m.member_id || m.id) === memberId);
+        if (!member) return;
+
+        const communities = ['Kid', 'Teen', 'Young Adult', 'Woman', 'Man'];
+        const cellLeaders = ['LD 1', 'LD 2', 'LD 3', 'LD 4'];
+        const isMale = member.gender === 'M' || member.gender === 'Male';
+        const isFemale = member.gender === 'F' || member.gender === 'Female';
+
+        const communityOpts = ['<option value="">Select community</option>']
+            .concat(communities.map(c =>
+                `<option value="${escapeHtml(c)}" ${member.community === c ? 'selected' : ''}>${escapeHtml(c)}</option>`
+            )).join('');
+
+        const cellOpts = ['<option value="">Select cell leader</option>']
+            .concat(cellLeaders.map(cl =>
+                `<option value="${escapeHtml(cl)}" ${member.cell_leader === cl ? 'selected' : ''}>${escapeHtml(cl)}</option>`
+            )).join('');
+
+        const leaderOpts = ['<option value="0">Unassigned</option>']
+            .concat(cachedNetworkLeaders.map(l => {
+                const id = l.leader_id || l.id;
+                const name = l.full_name || `${l.first_name || ''} ${l.last_name || ''}`.trim();
+                const isSelected = Number(member.leader_id) === Number(id) || member.network_leader === name;
+                return `<option value="${escapeHtml(id)}" ${isSelected ? 'selected' : ''}>${escapeHtml(name)}</option>`;
+            })).join('');
+
+        const regDate = String(member.registered_at || '').split(/[T ]/)[0];
+
+        $('#editMemberContainer').html(`
+            <form id="editMemberForm" class="member-edit-form">
+                <input type="hidden" name="member_id" value="${escapeHtml(memberId)}">
+                <input type="hidden" name="registered_at" value="${escapeHtml(regDate)}">
+                <div class="row2">
+                    <div class="field"><label>First Name</label><input type="text" name="first_name" value="${escapeHtml(member.firstname || '')}" required></div>
+                    <div class="field"><label>Middle Name</label><input type="text" name="middle_name" value="${escapeHtml(member.middle_name || '')}"></div>
+                </div>
+                <div class="row2">
+                    <div class="field"><label>Last Name</label><input type="text" name="surname" value="${escapeHtml(member.surname || '')}" required></div>
+                    <div class="field"><label>Birthday</label><input type="date" name="birthday" value="${escapeHtml(String(member.birthday || '').split(/[T ]/)[0])}" required></div>
+                </div>
+                <div class="row2">
+                    <div class="field"><label>Gender</label>
+                        <select name="gender" required>
+                            <option value="M" ${isMale ? 'selected' : ''}>Male</option>
+                            <option value="F" ${isFemale ? 'selected' : ''}>Female</option>
+                        </select>
+                    </div>
+                    <div class="field"><label>Community</label><select name="community">${communityOpts}</select></div>
+                </div>
+                <div class="row2">
+                    <div class="field"><label>Cell Leader</label><select name="cell_leader">${cellOpts}</select></div>
+                    <div class="field"><label>Network Leader</label><select name="leader_id">${leaderOpts}</select></div>
+                </div>
+                <div class="row2">
+                    <div class="field"><label>Phone Number</label><input type="text" name="phone" maxlength="11" value="${escapeHtml(member.phone || '')}"></div>
+                    <div class="field"><label>Email Address</label><input type="email" name="email" value="${escapeHtml(member.email || '')}"></div>
+                </div>
+                <div class="field"><label>Facebook Messenger</label><input type="url" name="messenger" value="${escapeHtml(member.messenger || '')}"></div>
+                <div class="actions">
+                    <button type="submit" class="btn">Save Changes</button>
+                    <button type="button" class="btn danger" id="deleteMemberBtn" data-id="${escapeHtml(memberId)}">Delete Member</button>
+                    <button type="button" class="btn ghost" id="cancelEditMemberBtn">Back to Members</button>
+                </div>
+            </form>
+        `);
+
+        window.history.pushState(null, '', '#edit-member');
+        showDashboardFolder('edit-member');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    $(document).on('click', '#cancelEditMemberBtn', function () {
+        window.history.pushState(null, '', '#recent');
+        showDashboardFolder('recent');
+    });
+
+    $(document).on('submit', '#editMemberForm', function (e) {
+        e.preventDefault();
+        const formData = {};
+        $(this).serializeArray().forEach(item => { formData[item.name] = item.value; });
+
+        $.ajax({
+            url: '/api.php/members/update',
+            method: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            data: JSON.stringify(formData)
+        }).done(function (res) {
+            alert(res.message || 'Member updated.');
+            loadMemberResults(currentPage);
+            window.history.pushState(null, '', '#recent');
+            showDashboardFolder('recent');
+        }).fail(function (xhr) {
+            const res = xhr.responseJSON;
+            alert(res && res.message ? res.message : 'Unable to update member.');
+        });
+    });
+
+    $(document).on('click', '#deleteMemberBtn', function () {
+        if (!confirm('Delete this member permanently?')) return;
+        const memberId = Number($(this).data('id'));
+
+        $.ajax({
+            url: '/api.php/members/delete',
+            method: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            data: JSON.stringify({ member_id: memberId })
+        }).done(function (res) {
+            alert(res.message || 'Member deleted.');
+            loadMemberResults(1);
+            window.history.pushState(null, '', '#recent');
+            showDashboardFolder('recent');
+        }).fail(function (xhr) {
+            const res = xhr.responseJSON;
+            alert(res && res.message ? res.message : 'Unable to delete member.');
+        });
+    });
+
+    // ==========================================
+    // 6. RECENT ENROLLEES PANEL
+    // ==========================================
     const $enrolleePanel = $('#recent-enrollees');
     if ($enrolleePanel.length) {
-        function filterEnrollees() {
-            const query = normalized($('#enrolleeSearch').val()).toLocaleLowerCase();
-            const batch = $('#enrolleeBatch').val();
-            const $rows = $enrolleePanel.find('.member-row');
-            let visible = 0;
+        let cachedEnrollees = [];
 
-            $rows.each(function () {
-                const $row = $(this);
-                const matches = (!query || ($row.data('name') || '').includes(query)) &&
-                    (!batch || String($row.data('batch')) === batch);
-                $row.prop('hidden', !matches);
-                if (matches) visible++;
+        function renderEnrollees() {
+            const query = normalized($('#enrolleeSearch').val()).toLocaleLowerCase();
+            const batch = String($('#enrolleeBatch').val() || '');
+            const $tbody = $('#enrolleesTbody').empty();
+
+            const filtered = cachedEnrollees.filter(function (item) {
+                const fullName = `${item.first_name || ''} ${item.last_name || ''}`.trim().toLocaleLowerCase();
+                const matchesName = !query || fullName.includes(query);
+                const matchesBatch = !batch || String(item.batch_id) === batch;
+                return matchesName && matchesBatch;
             });
 
-            $('#enrolleeResultCount').text(`${visible} matching enrollees`);
+            $('#folderEnrolleesCount').text(cachedEnrollees.length);
+            $('#enrolleeResultCount').text(`${filtered.length} matching enrollees`);
+
+            if (!filtered.length) {
+                $tbody.append('<tr><td colspan="3" class="empty-note">No Leadership Development enrollees match this filter.</td></tr>');
+                return;
+            }
+
+            filtered.forEach(function (item) {
+                const fullName = `${item.first_name || ''} ${item.last_name || ''}`.trim();
+                const batchName = item.batch_name || `Batch ${item.batch_id}`;
+                const enrolledDate = displayDate(item.enrolled_at);
+
+                $tbody.append(`
+                    <tr>
+                        <td>${escapeHtml(fullName)}</td>
+                        <td><span class="tag">${escapeHtml(batchName)}</span></td>
+                        <td>${escapeHtml(enrolledDate)}</td>
+                    </tr>
+                `);
+            });
         }
 
-        $('#enrolleeSearch').on('input', filterEnrollees);
-        $('#enrolleeBatch').on('change', filterEnrollees);
-    
+        function loadRecentEnrollees() {
+            $.ajax({
+                url: '/api.php/enrollments',
+                type: 'GET',
+                dataType: 'json',
+                cache: false
+            }).done(function (res) {
+                cachedEnrollees = res.records || res.data || [];
+                renderEnrollees();
+            });
+        }
+
+        $('#enrolleeSearch').on('input', renderEnrollees);
+        $('#enrolleeBatch').on('change', renderEnrollees);
+        loadRecentEnrollees();
     }
-    // 6. Feedback Panel (Connected to /api.php/feedback)
+
+    // ==========================================
+    // 7. FEEDBACK PANEL
+    // ==========================================
     function loadFeedback() {
         const $tbody = $('#feedbackTbody');
         if (!$tbody.length) return;
@@ -572,6 +788,6 @@ $(document).ready(function () {
 
     loadFeedback();
     $(window).on('feedback:created', function () {
-    loadFeedback();
+        loadFeedback();
     });
 });
