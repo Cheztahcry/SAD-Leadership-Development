@@ -19,7 +19,7 @@ include __DIR__ . '/includes/header.php';
       <input type="text" id="surname" name="surname" required maxlength="60">
     </div>
     <div class="field"><label for="firstname">First Name</label>
-      <input type="text" id="firstname" name="firstname" value="<?= h($old['firstname']) ?>" required maxlength="60">
+    <input type="text" id="firstname" name="firstname" required maxlength="60">
     </div>
     <div class="row2 registration-meta">
       <div class="field"><label for="date">Date of Registration</label>
