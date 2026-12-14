@@ -4585,3 +4585,23 @@ body.login-page::before {
   background: rgba(248, 247, 242, .78);
   backdrop-filter: blur(3px);
 }
+.enrollment-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.enrollment-member-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.tag.batch-tag {
+  background: #f6ecc4;
+  color: #7c5c10;
+}
+.tag.not-enrolled,
+.tag.is-enrolled {
+  background: #eff1ee;
+  color: #556058;
+}
