@@ -75,7 +75,7 @@ include __DIR__ . '/includes/header.php';
     <div class="legend"><span><i></i>Event scheduled</span><span><b></b>Selected date</span></div>
     <div class="selected-events" id="selected-events"><small><?= h(strtoupper(date('l, F j, Y', strtotime($selected)))) ?></small>
       <?php if ($dayEvents): ?><ul class="event-list"><?php foreach ($dayEvents as $e): ?>
-            <li class="event-reminder">
+            <li class="event-reminder" role="button" tabindex="0" aria-haspopup="dialog" data-event-title="<?= h($e['title']) ?>" data-event-date="<?= h(date('l, F j, Y', strtotime($e['date']))) ?>" data-event-time="<?= h(fmt_time($e['time'])) ?>" data-event-place="<?= h($e['place']) ?>" data-event-description="<?= h($e['description'] ?? '') ?>">
               <div class="when"><small><?= h(date('M', strtotime($e['date']))) ?></small><b><?= h(date('j', strtotime($e['date']))) ?></b></div>
               <div><strong><?= h($e['title']) ?></strong><span><?= h(fmt_time($e['time'])) ?> · <?= h($e['place']) ?></span></div><span class="row-arrow">→</span>
             </li>
@@ -87,7 +87,7 @@ include __DIR__ . '/includes/header.php';
     <div class="upcoming-heading"><div><small class="eyebrow">SAVE THE DATE</small><h2>Event Reminders</h2></div><span class="event-reminder-count"><?= count($upcoming) ?> planned</span></div>
     <p class="upcoming-intro">Keep track of church gatherings and upcoming activities.</p>
     <?php if ($upcoming): ?><ul class="event-list"><?php foreach ($upcoming as $e): ?>
-          <li class="event-reminder">
+          <li class="event-reminder" role="button" tabindex="0" aria-haspopup="dialog" data-event-title="<?= h($e['title']) ?>" data-event-date="<?= h(date('l, F j, Y', strtotime($e['date']))) ?>" data-event-time="<?= h(fmt_time($e['time'])) ?>" data-event-place="<?= h($e['place']) ?>" data-event-description="<?= h($e['description'] ?? '') ?>">
             <div class="when"><small><?= h(date('M', strtotime($e['date']))) ?></small><b><?= h(date('j', strtotime($e['date']))) ?></b></div>
             <div><strong><?= h($e['title']) ?></strong><span><?= h(fmt_time($e['time'])) ?> · <?= h($e['place']) ?></span></div><span class="row-arrow">→</span>
           </li>
@@ -96,36 +96,26 @@ include __DIR__ . '/includes/header.php';
   </div>
 </section>
 
-<section class="stats community-stats">
-  <article class="stat"><span class="stat-symbol">♧</span>
-    <div><b>1,200+</b><small>People in Community</small></div>
-  </article>
-  <article class="stat"><span class="stat-symbol">✝</span>
-    <div><b>50+</b><small>Ministry Leaders</small></div>
-  </article>
-  <article class="stat"><span class="stat-symbol">◎</span>
-    <div><b>25+</b><small>Connect Partners</small></div>
-  </article>
-  <article class="stat"><span class="stat-symbol">♡</span>
-    <div><b>100+</b><small>Lives Impacted Weekly</small></div>
-  </article>
-</section>
-
 <footer class="home-footer" id="contact">
   <div class="footer-brand">
     <img src="assets/church-logo.png" alt="">
     <div>
       <strong><?= h(CHURCH_NAME) ?></strong>
-      <p>Love God, love people, win souls, and make disciples.<br>Sunday worship service, 8:00 AM</p>
+      <p>Love God, love people, win souls, and make disciples. Sunday worship service, 8:00 AM</p>
     </div>
   </div>
  
 
   <div class="footer-contact">
     <small>Contact &amp; Connect</small>
-    <span class="footer-contact-item footer-contact-placeholder"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.5V10H7v3h2.9v8z"/></svg><span>Facebook page</span></span>
-    <span class="footer-contact-item footer-contact-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>Email </span></span>
-    <span class="footer-contact-item footer-contact-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a15 15 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg><span>Phone</span></span>
+    <a class="footer-contact-item" href="https://www.facebook.com/solwinfamily" target="_blank" rel="noopener noreferrer" aria-label="Visit Solwin Harvest on Facebook">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.5V10H7v3h2.9v8z"/></svg>
+      <span>Facebook</span>
+    </a>
+    <a class="footer-contact-item" href="tel:+639190982609" aria-label="Call 0919 098 2609">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a15 15 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg>
+      <span>0919 098 2609</span>
+    </a>
   </div>
   <div class="footer-bottom"><span>© <?= date('Y') ?> <?= h(CHURCH_NAME) ?></span><span>Church Member Information and Management System</span></div>
 </footer>
@@ -134,7 +124,8 @@ include __DIR__ . '/includes/header.php';
   <h2 id="dialogTitle"></h2>
   <p><b id="dialogDate"></b></p>
   <p id="dialogTime"></p>
-  <p id="dialogPlace"></p><a class="btn" href="register.php">Get Connected</a>
+  <p id="dialogPlace"></p>
+  <p id="dialogDescription" hidden></p>
 </dialog>
 <script>
   (function() {
@@ -144,6 +135,25 @@ include __DIR__ . '/includes/header.php';
     });
     dialog.addEventListener('click', function(event) {
       if (event.target === dialog) dialog.close();
+    });
+    function showEventDetails(item) {
+      document.getElementById('dialogTitle').textContent = item.dataset.eventTitle;
+      document.getElementById('dialogDate').textContent = item.dataset.eventDate;
+      document.getElementById('dialogTime').textContent = 'Time: ' + item.dataset.eventTime;
+      document.getElementById('dialogPlace').textContent = 'Place: ' + item.dataset.eventPlace;
+      var description = document.getElementById('dialogDescription');
+      description.textContent = 'Description: ' + item.dataset.eventDescription;
+      description.hidden = !item.dataset.eventDescription;
+      dialog.showModal();
+    }
+    document.addEventListener('click', function(event) {
+      var item = event.target.closest('.event-reminder[data-event-title]');
+      if (item) showEventDetails(item);
+    });
+    document.addEventListener('keydown', function(event) {
+      if ((event.key !== 'Enter' && event.key !== ' ') || event.target.closest('button, a')) return;
+      var item = event.target.closest('.event-reminder[data-event-title]');
+      if (item) { event.preventDefault(); showEventDetails(item); }
     });
 
     var calendarCard = document.querySelector('.calendar-card');

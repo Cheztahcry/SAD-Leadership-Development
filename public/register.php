@@ -1,7 +1,13 @@
 <?php
 require_once __DIR__ . '/includes/functions.php';
 
+<<<<<<< HEAD
 $cellLeaders = ['LD 1', 'LD 2', 'LD 3', 'LD 4'];
+=======
+$old = ['surname' => '', 'firstname' => '', 'middle_name' => '', 'birthday' => '', 'date' => date('Y-m-d'), 'gender' => '', 'cell_leader' => '', 'network_leader' => '', 'community' => '', 'phone' => '', 'messenger' => '', 'email' => ''];
+$cellLeaders = cell_leader_options();
+$networkLeaders = network_leader_options();
+>>>>>>> origin/Frontend
 $communities = ['Kid', 'Teen', 'Young Adult', 'Woman', 'Man'];
 $communityPrefill = trim($_GET['community'] ?? '');
 
