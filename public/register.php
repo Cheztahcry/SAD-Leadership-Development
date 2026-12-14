@@ -18,14 +18,11 @@ include __DIR__ . '/includes/header.php';
     <div class="field"><label for="surname">Surname</label>
       <input type="text" id="surname" name="surname" required maxlength="60">
     </div>
-    <div class="field"><label for="firstname">First name</label>
-      <input type="text" id="firstname" name="firstname" required maxlength="60">
-    </div>
-    <div class="field"><label for="middle-name">Middle Name (optional)</label>
-      <input type="text" id="middle-name" name="middle_name" maxlength="60" autocomplete="additional-name">
+    <div class="field"><label for="firstname">First Name</label>
+      <input type="text" id="firstname" name="firstname" value="<?= h($old['firstname']) ?>" required maxlength="60">
     </div>
     <div class="row2 registration-meta">
-      <div class="field"><label for="date">Date of registration</label>
+      <div class="field"><label for="date">Date of Registration</label>
         <input type="text" id="date" value="<?= h(date('F j, Y')) ?>" readonly aria-readonly="true">
         <input type="hidden" id="registered_at" name="registered_at" value="<?= h(date('Y-m-d')) ?>">
       </div>
