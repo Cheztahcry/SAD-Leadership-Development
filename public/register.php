@@ -86,12 +86,12 @@ $registrationSuccess = isset($_GET['submitted']) && !empty($flash) && $flash[0] 
     <div class="field"><label for="surname">Surname</label>
       <input type="text" id="surname" name="surname" value="<?= h($old['surname']) ?>" required maxlength="60">
     </div>
-    <div class="field"><label for="firstname">First name</label>
+    <div class="field"><label for="firstname">First Name</label>
       <input type="text" id="firstname" name="firstname" value="<?= h($old['firstname']) ?>" required maxlength="60">
     </div>
     <div class="field"><label for="middle-name">Middle Name (optional)</label><input type="text" id="middle-name" name="middle_name" value="<?= h($old['middle_name']) ?>" maxlength="60" autocomplete="additional-name"></div>
     <div class="row2 registration-meta">
-      <div class="field"><label for="date">Date of registration</label>
+      <div class="field"><label for="date">Date of Registration</label>
         <input type="text" id="date" value="<?= h(date('F j, Y')) ?>" readonly aria-readonly="true">
       </div>
       <div class="field"><label>Gender</label>
