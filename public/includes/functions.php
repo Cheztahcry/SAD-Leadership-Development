@@ -25,6 +25,14 @@ function norm(string $s): string
 {
     return mb_strtolower(trim(preg_replace('/\s+/', ' ', $s)));
 }
+function cell_leader_options(): array
+{
+    return ['Cell Leader 1', 'Cell Leader 2', 'Cell Leader 3', 'Cell Leader 4'];
+}
+function network_leader_options(): array
+{
+    return ['Network Leader 1', 'Network Leader 2', 'Network Leader 3'];
+}
 function clean(string $s): string
 {
     return trim(preg_replace('/\s+/', ' ', strip_tags($s)));
@@ -84,7 +92,7 @@ function seed_leadership_data(): void
     $catalogs = [
         'teachers' => [['name' => 'Pastor Daniel Reyes'], ['name' => 'Pastor Maria Santos']],
         'lessons' => array_map(fn($i) => ['title' => sprintf('Lesson %02d', $i)], range(1, 10)),
-        'batches' => [['name' => 'Batch 1'], ['name' => 'Batch 2']],
+        'batches' => [['name' => 'Batch 1'], ['name' => 'Batch 2'], ['name' => 'Batch 3'], ['name' => 'Batch 4']],
     ];
     foreach ($catalogs as $key => $rows) {
         if (!file_exists(DATA_DIR . $key . '.json')) {

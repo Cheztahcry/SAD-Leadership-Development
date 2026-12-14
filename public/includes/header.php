@@ -61,4 +61,18 @@ $flash = take_flash();
         </div>
       </header>
       <main class="content">
-        <?php if ($flash && empty($suppressFlash)): ?><div class="alert <?= h($flash[0]) ?>"><?= h($flash[1]) ?></div><?php endif; ?>
+        <?php if ($flash && $flash[0] === 'modal' && empty($suppressFlash)): ?>
+          <dialog class="action-notice" id="actionNotice" aria-labelledby="actionNoticeTitle">
+            <small class="eyebrow">Success</small>
+            <h2 id="actionNoticeTitle"><?= h($flash[1]) ?></h2>
+            <button type="button" class="btn" id="closeActionNotice">Close</button>
+          </dialog>
+          <script>
+            (function() {
+              var notice = document.getElementById('actionNotice');
+              notice.showModal();
+              document.getElementById('closeActionNotice').addEventListener('click', function() { notice.close(); });
+              notice.addEventListener('click', function(event) { if (event.target === notice) notice.close(); });
+            })();
+          </script>
+        <?php elseif ($flash && empty($suppressFlash)): ?><div class="alert <?= h($flash[0]) ?>"><?= h($flash[1]) ?></div><?php endif; ?>

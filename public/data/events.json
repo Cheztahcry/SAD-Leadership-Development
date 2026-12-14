@@ -4,7 +4,8 @@
         "date": "2026-12-06",
         "title": "Sunday Worship Service",
         "time": "09:00",
-        "place": "Main Sanctuary"
+        "place": "Worship Hall",
+        "description": "ab"
     },
     {
         "id": 2,
@@ -54,5 +55,21 @@
         "title": "Watch Night Service",
         "time": "21:00",
         "place": "Main Sanctuary"
+    },
+    {
+        "id": 9,
+        "date": "2026-12-17",
+        "title": "Examplw",
+        "time": "09:00",
+        "place": "Worship Hall",
+        "description": "Loremipsum"
+    },
+    {
+        "id": 10,
+        "date": "2026-12-12",
+        "title": "try",
+        "time": "09:00",
+        "place": "Annex",
+        "description": "ad"
     }
 ]

@@ -2,8 +2,8 @@
 require_once __DIR__ . '/includes/functions.php';
 require_admin();
 $eventPlaces = ['Annex', 'Worship Hall', 'Pastors Office', 'Extension Building'];
-$memberCellLeaderOptions = ['LD 1', 'LD 2', 'LD 3', 'LD 4'];
-$memberNetworkLeaderOptions = ['Network Leader 1', 'Network Leader 2', 'Network Leader 3'];
+$memberCellLeaderOptions = cell_leader_options();
+$memberNetworkLeaderOptions = network_leader_options();
 
 if (($_GET['ajax'] ?? '') === 'member_search') {
   header('Content-Type: application/json; charset=utf-8');
@@ -57,6 +57,27 @@ if (($_GET['ajax'] ?? '') === 'member_search') {
     return $member[$sort] ?? '';
   };
   usort($filteredMembers, fn($a, $b) => $direction * strnatcasecmp((string)$sortValue($a), (string)$sortValue($b)));
+  if (($_GET['format'] ?? '') === 'csv') {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="recent-members.csv"');
+    echo "\xEF\xBB\xBF";
+    $output = fopen('php://output', 'w');
+    $csvSafe = function ($value): string {
+      $value = (string)$value;
+      return preg_match('/^[\t\r ]*[=+\-@]/', $value) ? "'" . $value : $value;
+    };
+    fputcsv($output, ['First Name', 'Middle Name', 'Last Name', 'Birthday', 'Date of Registration', 'Cell Leader', 'Network Leader', 'Community', 'Phone Number', 'Email Address', 'Facebook Messenger']);
+    foreach ($filteredMembers as $member) {
+      fputcsv($output, array_map($csvSafe, [
+        $member['firstname'] ?? '', $member['middle_name'] ?? '', $member['surname'] ?? '',
+        $member['birthday'] ?? '', $member['registered'] ?? '', $member['cell_leader'] ?? '',
+        $member['network_leader'] ?? '', $member['community'] ?? '', $member['phone'] ?? '',
+        $member['email'] ?? '', $member['messenger'] ?? '',
+      ]));
+    }
+    fclose($output);
+    exit;
+  }
   $total = count($filteredMembers);
   $pages = max(1, (int)ceil($total / $perPage));
   $page = min($page, $pages);
@@ -103,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         save_data('members', $members);
         array_splice($pendingRegistrations, $pendingIndex, 1);
         save_data('pending_registrations', array_values($pendingRegistrations));
-        flash('ok', 'Registration approved and added to Recent Members.');
+        flash('modal', 'Student registration approved.');
       }
     }
     header('Location: admin.php#pending-registrations');
@@ -132,8 +153,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       'messenger' => trim((string)($_POST['messenger'] ?? '')),
       'email' => clean((string)($_POST['email'] ?? '')),
     ];
-    $allowedCellLeaders = array_merge($memberCellLeaderOptions, array_column($members, 'cell_leader'));
-    $allowedNetworkLeaders = array_merge($memberNetworkLeaderOptions, array_column($members, 'network_leader'));
+    $allowedCellLeaders = $memberCellLeaderOptions;
+    $allowedNetworkLeaders = $memberNetworkLeaderOptions;
     $valid = $updated['firstname'] !== '' && $updated['surname'] !== '' && valid_person_name($updated['firstname']) && valid_person_name($updated['surname'])
       && ($updated['middle_name'] === '' || valid_person_name($updated['middle_name']))
       && valid_date($updated['birthday']) && in_array($updated['gender'], ['M', 'F'], true)
@@ -161,7 +182,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       }
       unset($student);
       save_data('leadership_students', $leadershipStudents);
-      flash('ok', 'Member information updated.');
+      flash('modal', 'Information Updated');
     }
     header('Location: admin.php#recent');
     exit;
@@ -194,6 +215,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $date = $_POST['date'] ?? '';
     $time = $_POST['time'] ?? '';
     $place = clean($_POST['place'] ?? '');
+    $description = trim(preg_replace('/\r\n?/', "\n", strip_tags((string)($_POST['description'] ?? ''))));
     $id = (int)($_POST['id'] ?? 0);
     if ($title === '' || !valid_date($date) || !in_array($place, $eventPlaces, true)) {
       flash('err', 'Event title, a valid date, and a valid place are required.');
@@ -201,13 +223,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $events = load_data('events');
       if ($id) {
         foreach ($events as &$e) if ($e['id'] === $id) {
-          $e = compact('id', 'date', 'title', 'time', 'place');
+          $e = compact('id', 'date', 'title', 'time', 'place', 'description');
         }
         unset($e);
-        flash('ok', 'Event updated.');
+        flash('modal', 'Event Updated');
       } else {
-        $events[] = ['id' => new_id($events), 'date' => $date, 'title' => $title, 'time' => $time, 'place' => $place];
-        flash('ok', 'Event added to the calendar.');
+        $events[] = ['id' => new_id($events), 'date' => $date, 'title' => $title, 'time' => $time, 'place' => $place, 'description' => $description];
+        flash('modal', 'Event Added');
       }
       save_data('events', $events);
       $_POST['d'] = $date;
@@ -230,7 +252,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($ids) $att[$date] = $ids;
     else unset($att[$date]);
     save_data('attendance', $att);
-    flash('ok', 'Attendance saved for ' . date('F j, Y', strtotime($date)) . ' (' . count($ids) . ' present).');
+    flash('modal', 'Attendance Saved');
     $back('#attendance');
     exit;
   }
@@ -259,8 +281,32 @@ foreach ($attendance as $d => $ids) $marks[$d]['count'] = count($ids);
 
 $ldStudents = load_data('leadership_students');
 $ldBatches = load_data('batches');
-$recentEnrollees = $ldStudents;
-usort($recentEnrollees, fn($a, $b) => strcmp($b['enrolled'], $a['enrolled']) ?: $b['id'] <=> $a['id']);
+$ldMembersById = [];
+foreach (load_data('members') as $ldMember) $ldMembersById[(int)$ldMember['id']] = $ldMember;
+$ldLevels = ['LD1', 'LD2', 'LD3', 'LD4'];
+$recentEnrollees = array_map(function ($student) use ($ldMembersById, $ldBatches, $ldLevels) {
+  $member = $ldMembersById[(int)($student['member_id'] ?? 0)] ?? null;
+  if (!$member) foreach ($ldMembersById as $candidate) {
+    $fullName = norm(implode(' ', array_filter([$candidate['firstname'] ?? '', $candidate['middle_name'] ?? '', $candidate['surname'] ?? ''])));
+    if (norm((string)($student['name'] ?? '')) === $fullName || norm((string)($student['name'] ?? '')) === norm(($candidate['surname'] ?? '') . ' ' . ($candidate['firstname'] ?? ''))) { $member = $candidate; break; }
+  }
+  $parts = preg_split('/\s+/', trim((string)($student['name'] ?? '')), 2);
+  $firstName = (string)($member['firstname'] ?? ($parts[1] ?? ($parts[0] ?? '')));
+  $lastName = (string)($member['surname'] ?? (isset($parts[1]) ? $parts[0] : ''));
+  $batchId = (int)($student['batch_id'] ?? 0);
+  $batchIndex = null;
+  foreach ($ldBatches as $index => $batch) if ((int)($batch['id'] ?? 0) === $batchId) { $batchIndex = $index; break; }
+  return array_merge($student, [
+    'first_name' => $firstName,
+    'last_name' => $lastName,
+    'cell_leader' => (string)($member['cell_leader'] ?? ''),
+    'network_leader' => (string)($member['network_leader'] ?? ''),
+    'ld_level' => $ldLevels[$batchIndex ?? -1] ?? '—',
+  ]);
+}, $ldStudents);
+usort($recentEnrollees, fn($a, $b) => strcmp($b['enrolled'] ?? '', $a['enrolled'] ?? '') ?: (int)($b['id'] ?? 0) <=> (int)($a['id'] ?? 0));
+$enrolleeFilterOptions = ['cell_leader' => $memberCellLeaderOptions, 'network_leader' => $memberNetworkLeaderOptions];
+$enrolleeLevels = array_values(array_unique(array_column($recentEnrollees, 'ld_level')));
 
 $presentToday = count($attendance[date('Y-m-d')] ?? []);
 $upcomingCount = count(array_filter($events, fn($e) => $e['date'] >= date('Y-m-d')));
@@ -274,11 +320,9 @@ if (isset($_GET['edit'])) foreach ($events as $e) if ($e['id'] === (int)$_GET['e
 
 usort($members, fn($a, $b) => strcasecmp($a['surname'] . $a['firstname'], $b['surname'] . $b['firstname']));
 $communityOptions = array_values(array_unique(array_merge(['Kid', 'Teen', 'Young Adult', 'Woman', 'Man'], array_filter(array_map(fn($member) => trim($member['community'] ?? ''), $members)))));
-$cellLeaderOptions = array_values(array_unique(array_filter(array_map(fn($member) => trim($member['cell_leader'] ?? ''), $members))));
-$networkLeaderOptions = array_values(array_unique(array_filter(array_map(fn($member) => trim($member['network_leader'] ?? ''), $members))));
+$cellLeaderOptions = $memberCellLeaderOptions;
+$networkLeaderOptions = $memberNetworkLeaderOptions;
 natcasesort($communityOptions);
-natcasesort($cellLeaderOptions);
-natcasesort($networkLeaderOptions);
 $communityOptions = array_values($communityOptions);
 $cellLeaderOptions = array_values($cellLeaderOptions);
 $networkLeaderOptions = array_values($networkLeaderOptions);
@@ -431,7 +475,6 @@ include __DIR__ . '/includes/header.php';
             <th>Phone Number</th>
             <th>FB Messenger</th>
             <th>Email Address</th>
-            <th>Submitted</th>
             <th>Review</th>
           </tr>
         </thead>
@@ -442,13 +485,13 @@ include __DIR__ . '/includes/header.php';
               <td><?= h($application['middle_name'] ?? '') ?></td>
               <td><?= h($application['surname'] ?? '') ?></td>
               <td><?= !empty($application['birthday']) ? h(date('M j, Y', strtotime($application['birthday']))) : '—' ?></td>
+              <td><?= !empty($application['registered']) ? h(date('M j, Y', strtotime($application['registered']))) : '—' ?></td>
               <td><?= h($application['cell_leader'] ?? '') ?></td>
               <td><?= h($application['network_leader'] ?? '') ?></td>
               <td><?= h($application['community'] ?? '') ?></td>
               <td><?= h($application['phone'] ?? '') ?></td>
               <td><?php if (!empty($application['messenger'])): ?><a href="<?= h($application['messenger']) ?>" target="_blank" rel="noopener noreferrer">Open link</a><?php endif; ?></td>
               <td><?php if (!empty($application['email'])): ?><a href="mailto:<?= h($application['email']) ?>"><?= h($application['email']) ?></a><?php endif; ?></td>
-              <td><?= !empty($application['registered']) ? h(date('M j, Y', strtotime($application['registered']))) : '—' ?></td>
               <td>
                 <div class="registration-actions">
                   <form method="post" action="admin.php#pending-registrations"><input type="hidden" name="action" value="accept_registration"><input type="hidden" name="id" value="<?= (int)$application['id'] ?>"><button class="btn small" type="submit">Accept</button></form>
@@ -552,7 +595,7 @@ include __DIR__ . '/includes/header.php';
       </table>
     </div>
     <div class="member-table-actions">
-      <div class="member-pagination"><label class="sr-only" for="memberPerPage">Rows per page</label><button type="button" class="btn ghost small" id="memberPrevious" disabled>Previous</button><span id="memberPageInfo">Page 1 of 1</span><button type="button" class="btn ghost small" id="memberNext" disabled>Next</button></div><button type="button" class="btn small member-print-button" id="printMembers"><span aria-hidden="true">⎙</span> Print Members</button>
+      <div class="member-pagination"><label class="sr-only" for="memberPerPage">Rows per page</label><button type="button" class="btn ghost small" id="memberPrevious" disabled>Previous</button><span id="memberPageInfo">Page 1 of 1</span><button type="button" class="btn ghost small" id="memberNext" disabled>Next</button></div><button type="button" class="btn ghost small" id="exportMembers">Export to Excel</button><button type="button" class="btn small member-print-button" id="printMembers"><span aria-hidden="true">⎙</span> Print Members</button>
     </div>
   </div>
 
@@ -570,12 +613,15 @@ include __DIR__ . '/includes/header.php';
           <label class="field"><span><?= h($label) ?></span><input type="<?= $field === 'birthday' ? 'date' : 'text' ?>" name="<?= h($field) ?>" value="<?= h($editingMember[$field] ?? '') ?>" required></label>
         <?php endforeach; ?>
         <label class="field"><span>Cell Leader</span><select name="cell_leader" required>
-            <option value="">Select a Cell Leader</option><?php foreach ($memberCellLeaderOptions as $leader): ?><option value="<?= h($leader) ?>" <?= ($editingMember['cell_leader'] ?? '') === $leader ? 'selected' : '' ?>><?= h($leader) ?></option><?php endforeach; ?><?php if (!empty($editingMember['cell_leader']) && !in_array($editingMember['cell_leader'], $memberCellLeaderOptions, true)): ?><option value="<?= h($editingMember['cell_leader']) ?>" selected><?= h($editingMember['cell_leader']) ?></option><?php endif; ?>
+            <option value="">Select a Cell Leader</option><?php foreach ($memberCellLeaderOptions as $leader): ?><option value="<?= h($leader) ?>" <?= ($editingMember['cell_leader'] ?? '') === $leader ? 'selected' : '' ?>><?= h($leader) ?></option><?php endforeach; ?>
           </select></label>
         <label class="field"><span>Network Leader</span><select name="network_leader" required>
-            <option value="">Select a Network Leader</option><?php foreach ($memberNetworkLeaderOptions as $leader): ?><option value="<?= h($leader) ?>" <?= ($editingMember['network_leader'] ?? '') === $leader ? 'selected' : '' ?>><?= h($leader) ?></option><?php endforeach; ?><?php if (!empty($editingMember['network_leader']) && !in_array($editingMember['network_leader'], $memberNetworkLeaderOptions, true)): ?><option value="<?= h($editingMember['network_leader']) ?>" selected><?= h($editingMember['network_leader']) ?></option><?php endif; ?>
+            <option value="">Select a Network Leader</option><?php foreach ($memberNetworkLeaderOptions as $leader): ?><option value="<?= h($leader) ?>" <?= ($editingMember['network_leader'] ?? '') === $leader ? 'selected' : '' ?>><?= h($leader) ?></option><?php endforeach; ?>
           </select></label>
-        <?php foreach ([['community', 'Community', 'text'], ['phone', 'Phone Number', 'tel'], ['email', 'Email Address', 'email'], ['messenger', 'Facebook Messenger Link', 'url']] as [$field, $label, $type]): ?>
+        <label class="field"><span>Community</span><select name="community" required>
+            <option value="">Select a Community</option><?php foreach ($communityOptions as $community): ?><option value="<?= h($community) ?>" <?= ($editingMember['community'] ?? '') === $community ? 'selected' : '' ?>><?= h($community) ?></option><?php endforeach; ?>
+          </select></label>
+        <?php foreach ([['phone', 'Phone Number', 'tel'], ['email', 'Email Address', 'email'], ['messenger', 'Facebook Messenger Link', 'url']] as [$field, $label, $type]): ?>
           <label class="field"><span><?= h($label) ?></span><input type="<?= h($type) ?>" name="<?= h($field) ?>" value="<?= h($editingMember[$field] ?? '') ?>" <?= $field === 'messenger' ? 'maxlength="300"' : '' ?> required></label>
         <?php endforeach; ?>
         <label class="field"><span>Gender</span><select name="gender" required>
@@ -594,40 +640,53 @@ include __DIR__ . '/includes/header.php';
       </div>
       <a href="leadership.php">View register <span>&rsaquo;</span></a>
     </div>
-    <div class="panel-filters enrollee-filters">
+    <div class="enrollee-search-row">
       <label class="panel-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="11" cy="11" r="6" />
           <path d="M16 16l4 4" />
         </svg>
-        <span class="sr-only">Search enrollee names</span><input type="search" id="enrolleeSearch" placeholder="Search by name...">
+        <span class="sr-only">Search enrollee names</span><input type="search" id="enrolleeNameSearch" placeholder="Search first or last name...">
       </label>
-      <label class="filter-control"><span>Batch</span><select id="enrolleeBatch">
-          <option value="">All batches</option><?php foreach ($ldBatches as $batch): ?><option value="<?= (int)$batch['id'] ?>"><?= h($batch['name']) ?></option><?php endforeach; ?>
+    </div>
+    <div class="panel-filters enrollee-filters">
+      <?php foreach (['cell_leader' => 'Cell Leader', 'network_leader' => 'Network Leader'] as $field => $label): ?>
+        <label class="filter-control"><span><?= h($label) ?></span><select id="enrollee-<?= h($field) ?>">
+            <option value="">All</option><?php foreach ($enrolleeFilterOptions[$field] as $option): ?><option value="<?= h($option) ?>"><?= h($option) ?></option><?php endforeach; ?>
+          </select></label>
+      <?php endforeach; ?>
+      <label class="filter-control"><span>Leadership Development Level</span><select id="enrolleeLevel"><option value="">All levels</option><?php foreach ($enrolleeLevels as $level): ?><option value="<?= h($level) ?>"><?= h($level) ?></option><?php endforeach; ?></select></label>
+      <label class="filter-control"><span>Sort by</span><select id="enrolleeSortField">
+          <option value="first_name">First name</option><option value="last_name">Last name</option><option value="cell_leader">Cell Leader</option><option value="network_leader">Network Leader</option><option value="ld_level">Leadership Development Level</option>
         </select></label>
+      <label class="filter-control"><span>Order</span><select id="enrolleeSortDirection"><option value="asc">Asc</option><option value="desc">Desc</option></select></label>
     </div>
     <div id="enrolleeResultCount" class="member-results-summary" aria-live="polite"></div>
     <div class="table-wrap enrollee-directory-wrap">
       <table class="enrollee-directory-table">
         <thead>
           <tr>
-            <th>Student</th>
-            <th>Batch</th>
-            <th>Enrollment Date</th>
+            <th>First name</th>
+            <th>Last name</th>
+            <th>Cell Leader</th>
+            <th>Network Leader</th>
+            <th>Leadership Development Level</th>
           </tr>
         </thead>
         <tbody>
           <?php foreach ($recentEnrollees as $student): ?>
-            <tr class="member-row" data-name="<?= h(strtolower($student['name'])) ?>" data-batch="<?= (int)$student['batch_id'] ?>">
-              <td><?= h($student['name']) ?></td>
-              <td><?= h(catalog_name('batches', (int)$student['batch_id'])) ?></td>
-              <td><?= h(date('M j, Y', strtotime($student['enrolled']))) ?></td>
+            <tr class="member-row" data-first_name="<?= h($student['first_name']) ?>" data-last_name="<?= h($student['last_name']) ?>" data-cell_leader="<?= h($student['cell_leader']) ?>" data-network_leader="<?= h($student['network_leader']) ?>" data-ld_level="<?= h($student['ld_level']) ?>">
+              <td><?= h($student['first_name']) ?></td>
+              <td><?= h($student['last_name']) ?></td>
+              <td><?= h($student['cell_leader'] ?: '—') ?></td>
+              <td><?= h($student['network_leader'] ?: '—') ?></td>
+              <td><?= h($student['ld_level']) ?></td>
             </tr>
           <?php endforeach; ?>
           <?php if (!$recentEnrollees): ?><tr>
-              <td colspan="3" class="empty-note">No Leadership Development enrollees yet.</td>
+              <td colspan="5" class="empty-note">No Leadership Development enrollees yet.</td>
             </tr><?php else: ?><tr class="search-empty" hidden>
-              <td colspan="3" class="empty-note">No enrollees match your filters.</td>
+              <td colspan="5" class="empty-note">No enrollees match your filters.</td>
             </tr><?php endif; ?>
         </tbody>
       </table>
@@ -652,6 +711,7 @@ include __DIR__ . '/includes/header.php';
         <div class="field"><label for="place">Place</label><select id="place" name="place" required>
             <option value="">Select a place</option><?php foreach ($eventPlaces as $placeOption): ?><option value="<?= h($placeOption) ?>" <?= ($editing['place'] ?? '') === $placeOption ? 'selected' : '' ?>><?= h($placeOption) ?></option><?php endforeach; ?>
           </select></div>
+        <div class="field event-description-field"><label for="event-description">Event description</label><textarea id="event-description" name="description" rows="4" maxlength="2000" placeholder="Add event details..."><?= h($editing['description'] ?? '') ?></textarea></div>
         <button class="btn" type="submit"><?= $editing ? 'Update Event' : 'Add Event' ?></button>
         <?php if ($editing): ?><a class="btn danger" href="admin.php?m=<?= h($ym) ?>&d=<?= h($selected) ?>#events">Cancel</a><?php endif; ?>
       </form>
@@ -690,15 +750,23 @@ include __DIR__ . '/includes/header.php';
     <div>
       <?php foreach ($byDate[$selected] ?? [] as $e): ?><p class="hint">Event: <strong><?= h($e['title']) ?></strong> · <?= h(fmt_time($e['time'])) ?></p><?php endforeach; ?>
       <form method="post" action="admin.php?m=<?= h($ym) ?>&d=<?= h($selected) ?>#">
-        <input type="hidden" name="action" value="save_">
+        <input type="hidden" name="action" value="save_attendance">
         <input type="hidden" name="d" value="<?= h($selected) ?>">
-        <div class="check-list dashboard-check-list">
+        <div class="attendance-student-tools">
+          <label class="field"><span>Search registered students</span><input type="search" id="attendanceStudentSearch" placeholder="Search by name..."></label>
+          <label class="field"><span>Rows per page</span><select id="attendanceRowsPerPage"><option value="10">10</option><option value="25">25</option><option value="50">50</option></select></label>
+        </div>
+        <div class="attendance-student-list">
+        <div class="check-list dashboard-check-list" id="attendanceStudentList">
           <?php foreach ($members as $m): ?>
-            <label><input type="checkbox" name="present[]" value="<?= (int)$m['id'] ?>" <?= in_array($m['id'], $presentSel, true) ? 'checked' : '' ?>>
+            <label class="attendance-student-row" data-student-name="<?= h(norm(implode(' ', array_filter([$m['firstname'] ?? '', $m['middle_name'] ?? '', $m['surname'] ?? ''])))) ?>"><input type="checkbox" name="present[]" value="<?= (int)$m['id'] ?>" <?= in_array($m['id'], $presentSel, true) ? 'checked' : '' ?>>
               <div class="initial <?= strtolower($m['gender']) ?>"><?= h(strtoupper(substr($m['firstname'], 0, 1) . substr($m['surname'], 0, 1))) ?></div><strong><?= h($m['firstname'] . ' ' . $m['surname']) ?></strong>
             </label>
           <?php endforeach; ?>
         </div>
+        <p class="empty-note" id="attendanceNoMatches" hidden>No registered students match your search.</p>
+        </div>
+        <?php if ($members): ?><div class="attendance-pagination"><span id="attendancePageSummary" aria-live="polite"></span><button type="button" class="btn ghost small" id="attendancePreviousPage">Previous Page</button><button type="button" class="btn ghost small" id="attendanceNextPage">Next</button></div><?php endif; ?>
         <?php if ($members): ?><button class="btn" type="submit">Save attendance</button><?php else: ?><p class="empty-note">No registered members yet.</p><?php endif; ?>
       </form>
     </div>
@@ -749,6 +817,82 @@ include __DIR__ . '/includes/header.php';
       });
     });
     showDashboardFolder();
+
+    function initAttendanceChecklist() {
+      var attendanceStudentList = document.getElementById('attendanceStudentList');
+      if (!attendanceStudentList || !attendanceStudentList.querySelector('.attendance-student-row')) return;
+      var attendanceRows = Array.prototype.slice.call(attendanceStudentList.querySelectorAll('.attendance-student-row'));
+      var attendanceSearch = document.getElementById('attendanceStudentSearch');
+      var attendancePageSize = document.getElementById('attendanceRowsPerPage');
+      var attendancePageSummary = document.getElementById('attendancePageSummary');
+      var attendancePrevious = document.getElementById('attendancePreviousPage');
+      var attendanceNext = document.getElementById('attendanceNextPage');
+      var attendanceNoMatches = document.getElementById('attendanceNoMatches');
+      var attendanceCurrentPage = 1;
+
+      function filterAttendanceStudents(resetPage) {
+        if (resetPage) attendanceCurrentPage = 1;
+        var query = attendanceSearch.value.trim().toLocaleLowerCase();
+        var matches = attendanceRows.filter(function(row) {
+          return !query || row.dataset.studentName.toLocaleLowerCase().includes(query);
+        });
+        var pageSize = parseInt(attendancePageSize.value, 10);
+        var pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+        attendanceCurrentPage = Math.min(attendanceCurrentPage, pageCount);
+        var start = (attendanceCurrentPage - 1) * pageSize;
+        var end = Math.min(start + pageSize, matches.length);
+        attendanceRows.forEach(function(row) { row.hidden = true; });
+        matches.slice(start, end).forEach(function(row) { row.hidden = false; });
+        attendanceNoMatches.hidden = matches.length > 0;
+        attendancePageSummary.textContent = matches.length ? 'Showing ' + (start + 1) + '–' + end + ' of ' + matches.length + ' · Page ' + attendanceCurrentPage + ' of ' + pageCount : 'No matching students';
+        attendancePrevious.disabled = attendanceCurrentPage <= 1;
+        attendanceNext.disabled = attendanceCurrentPage >= pageCount;
+      }
+
+      attendanceSearch.addEventListener('input', function() { filterAttendanceStudents(true); });
+      attendancePageSize.addEventListener('change', function() { filterAttendanceStudents(true); });
+      attendancePrevious.addEventListener('click', function() { attendanceCurrentPage--; filterAttendanceStudents(false); });
+      attendanceNext.addEventListener('click', function() { attendanceCurrentPage++; filterAttendanceStudents(false); });
+      filterAttendanceStudents(false);
+    }
+    initAttendanceChecklist();
+
+    var attendancePanel = document.getElementById('attendance');
+    if (attendancePanel) {
+      var attendanceCalendarRequest = 0;
+      async function loadAttendanceDate(url, updateHistory) {
+        var requestId = ++attendanceCalendarRequest;
+        attendancePanel.classList.add('attendance-loading');
+        try {
+          var response = await fetch(url.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+          if (!response.ok) throw new Error('Attendance date could not be updated.');
+          var html = await response.text();
+          var nextDocument = new DOMParser().parseFromString(html, 'text/html');
+          var nextPanel = nextDocument.getElementById('attendance');
+          if (!nextPanel || requestId !== attendanceCalendarRequest) return;
+          attendancePanel.innerHTML = nextPanel.innerHTML;
+          if (updateHistory) history.pushState({}, '', url.href);
+          initAttendanceChecklist();
+          showDashboardFolder('attendance');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (error) {
+          if (requestId === attendanceCalendarRequest) window.location.href = url.href;
+        } finally {
+          if (requestId === attendanceCalendarRequest) attendancePanel.classList.remove('attendance-loading');
+        }
+      }
+      attendancePanel.addEventListener('click', function(event) {
+        var link = event.target.closest('a.cal-nav, a.cal-cell:not(.empty)');
+        if (!link || !attendancePanel.contains(link)) return;
+        event.preventDefault();
+        var url = new URL(link.href, window.location.href);
+        url.hash = 'attendance';
+        loadAttendanceDate(url, true);
+      });
+      window.addEventListener('popstate', function() {
+        if (window.location.hash === '#attendance') loadAttendanceDate(new URL(window.location.href), false);
+      });
+    }
 
     var searchPanel = document.getElementById('recent');
     var searchInput = document.getElementById('memberSearch');
@@ -933,30 +1077,59 @@ include __DIR__ . '/includes/header.php';
       document.getElementById('printMembers').addEventListener('click', function() {
         window.print();
       });
+      document.getElementById('exportMembers').addEventListener('click', function() {
+        var params = new URLSearchParams({
+          ajax: 'member_search', format: 'csv', q: normalized(searchInput.value),
+          community: document.getElementById('memberCommunity').value,
+          cell_leader: document.getElementById('memberCellLeader').value,
+          network_leader: document.getElementById('memberNetworkLeader').value,
+          birthday: document.getElementById('memberBirthday').value,
+          gender: document.getElementById('memberGender').value,
+          sort: document.getElementById('memberSort').value,
+          direction: document.getElementById('memberOrder').value
+        });
+        window.location.href = 'admin.php?' + params.toString();
+      });
       loadMemberResults(1);
     }
 
     var enrolleePanel = document.getElementById('recent-enrollees');
     if (enrolleePanel) {
-      var enrolleeSearch = document.getElementById('enrolleeSearch');
-      var enrolleeBatch = document.getElementById('enrolleeBatch');
       var enrolleeRows = Array.prototype.slice.call(enrolleePanel.querySelectorAll('.member-row'));
       var enrolleeEmpty = enrolleePanel.querySelector('.search-empty');
+      var enrolleeFilters = ['cell_leader', 'network_leader'];
+      var enrolleeNameSearch = document.getElementById('enrolleeNameSearch');
+      var enrolleeLevel = document.getElementById('enrolleeLevel');
+      var enrolleeSortField = document.getElementById('enrolleeSortField');
+      var enrolleeSortDirection = document.getElementById('enrolleeSortDirection');
 
       function filterEnrollees() {
-        var query = normalized(enrolleeSearch.value).toLocaleLowerCase();
-        var batch = enrolleeBatch.value;
+        var filters = {};
+        enrolleeFilters.forEach(function(field) { filters[field] = document.getElementById('enrollee-' + field).value.toLocaleLowerCase(); });
+        var nameQuery = normalized(enrolleeNameSearch.value).toLocaleLowerCase();
+        var level = enrolleeLevel.value.toLocaleLowerCase();
+        var sortField = enrolleeSortField.value;
+        var sortDirection = enrolleeSortDirection.value === 'desc' ? -1 : 1;
+        enrolleeRows.sort(function(a, b) {
+          return a.getAttribute('data-' + sortField).localeCompare(b.getAttribute('data-' + sortField), undefined, { sensitivity: 'base' }) * sortDirection;
+        }).forEach(function(row) { row.parentNode.appendChild(row); });
         var visible = 0;
         enrolleeRows.forEach(function(row) {
-          var matches = (!query || row.dataset.name.includes(query)) && (!batch || row.dataset.batch === batch);
+          var matches = enrolleeFilters.every(function(field) {
+            return !filters[field] || row.getAttribute('data-' + field).toLocaleLowerCase() === filters[field];
+          }) && (!level || row.getAttribute('data-ld_level').toLocaleLowerCase() === level) &&
+            (!nameQuery || (row.getAttribute('data-first_name') + ' ' + row.getAttribute('data-last_name')).toLocaleLowerCase().includes(nameQuery));
           row.hidden = !matches;
           if (matches) visible++;
         });
-        if (enrolleeEmpty) enrolleeEmpty.hidden = (!query && !batch) || visible > 0;
+        if (enrolleeEmpty) enrolleeEmpty.hidden = visible > 0;
         document.getElementById('enrolleeResultCount').textContent = visible + ' matching enrollees';
       }
-      enrolleeSearch.addEventListener('input', filterEnrollees);
-      enrolleeBatch.addEventListener('change', filterEnrollees);
+      enrolleeNameSearch.addEventListener('input', filterEnrollees);
+      enrolleeLevel.addEventListener('change', filterEnrollees);
+      enrolleeFilters.forEach(function(field) { document.getElementById('enrollee-' + field).addEventListener('change', filterEnrollees); });
+      enrolleeSortField.addEventListener('change', filterEnrollees);
+      enrolleeSortDirection.addEventListener('change', filterEnrollees);
       filterEnrollees();
     }
     var toggle = document.getElementById('toggleEventForm'),

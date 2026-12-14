@@ -165,11 +165,11 @@
       if (link) window.location.href = link.href;
     });
 
-    function showToast(message) {
+    function showToast(message, title) {
       var container = document.getElementById('toastContainer');
       var toast = document.createElement('div');
       toast.className = 'toast toast-error';
-      toast.innerHTML = '<span class="toast-icon">!</span><div><strong>Invalid character</strong><small>' + message + '</small></div><button type="button" aria-label="Close notification">&times;</button>';
+      toast.innerHTML = '<span class="toast-icon">!</span><div><strong>' + (title || 'Invalid character') + '</strong><small>' + message + '</small></div><button type="button" aria-label="Close notification">&times;</button>';
       container.appendChild(toast);
       toast.querySelector('button').addEventListener('click', function() {
         toast.remove();
@@ -218,6 +218,26 @@
         }
       });
     });
+
+    var phoneInput = document.getElementById('phone');
+    if (phoneInput) {
+      phoneInput.addEventListener('beforeinput', function(event) {
+        if (event.data && /[^0-9]/.test(event.data)) {
+          event.preventDefault();
+          showToast('Phone number must contain numbers only.', 'Invalid phone number');
+        }
+      });
+      phoneInput.addEventListener('paste', function(event) {
+        var pasted = (event.clipboardData || window.clipboardData).getData('text');
+        if (/[^0-9]/.test(pasted)) {
+          event.preventDefault();
+          showToast('Phone number must contain numbers only.', 'Invalid phone number');
+        }
+      });
+      phoneInput.addEventListener('invalid', function() {
+        if (phoneInput.validity.patternMismatch) showToast('Enter exactly 11 digits, using numbers only.', 'Invalid phone number');
+      });
+    }
   })();
 </script>
 </body>

@@ -3,7 +3,7 @@ require_once __DIR__ . '/includes/functions.php';
 
 if (isset($_GET['logout'])) {
   unset($_SESSION['admin']);
-  flash('ok', 'You have been signed out.');
+  flash('modal', 'You have been signed out.');
   header('Location: admin-login.php');
   exit;
 }

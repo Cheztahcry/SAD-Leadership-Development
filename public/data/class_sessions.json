@@ -24,5 +24,32 @@
         "class_date": "2026-12-16",
         "delivery_mode": "Onsite",
         "room_type": "Worship Hall"
+    },
+    {
+        "id": 4,
+        "teacher_id": 1,
+        "lesson_id": 5,
+        "batch_id": 2,
+        "class_date": "2026-12-15",
+        "delivery_mode": "Online",
+        "room_type": "Annex"
+    },
+    {
+        "id": 5,
+        "teacher_id": 2,
+        "lesson_id": 9,
+        "batch_id": 3,
+        "class_date": "2026-12-31",
+        "delivery_mode": "Online",
+        "room_type": "Annex"
+    },
+    {
+        "id": 6,
+        "teacher_id": 1,
+        "lesson_id": 10,
+        "batch_id": 4,
+        "class_date": "2027-01-01",
+        "delivery_mode": "Onsite",
+        "room_type": "Pastors Office"
     }
 ]
