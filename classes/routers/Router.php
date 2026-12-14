@@ -10,12 +10,13 @@ use Handlers\MemberHandler;
 use Handlers\BatchHandler;
 use Handlers\ClassSessionHandler;
 use Handlers\LessonHandler;
-
+use Handlers\FeedbackHandler;
 
 class Router
 {
     public function dispatch(string $path, string $method): void
     {
+        // Auth & Admin Session
         if ($path === '/signup' && $method === 'GET') {
             require_once dirname(__DIR__, 2) . '/public/signup.php';
             return;
@@ -50,24 +51,7 @@ class Router
             return;
         }
 
-        if ($path === '/leaders/create' && $method === 'POST') {
-            $handler = new FacilitatorHandler();
-            $handler->createNetworkLeader();
-            return;
-        }
-
-        if ($path === '/teachers/create' && $method === 'POST') {
-            $handler = new FacilitatorHandler();
-            $handler->createTeacher();
-            return;
-        }
-
-        if ($path === '/network-leaders' && $method === 'GET') {
-            $handler = new MemberHandler();
-            $handler->getNetworkLeaders();
-            return;
-        }
-
+        // Members
         if ($path === '/members' && $method === 'GET') {
             $handler = new MemberHandler();
             $handler->getMembers();
@@ -92,6 +76,74 @@ class Router
             return;
         }
 
+        if ($path === '/members/pending' && $method === 'GET') {
+            $handler = new MemberHandler();
+            $handler->getPendingMembers();
+            return;
+        }
+
+        if ($path === '/members/approve' && $method === 'POST') {
+            $handler = new MemberHandler();
+            $handler->approveMember();
+            return;
+        }
+
+        if ($path === '/members/reject' && $method === 'POST') {
+            $handler = new MemberHandler();
+            $handler->rejectMember();
+            return;
+        }
+
+        // Network Leaders & Teachers
+        if ($path === '/network-leaders' && $method === 'GET') {
+            $handler = new FacilitatorHandler();
+            $handler->getNetworkLeaders();
+            return;
+        }
+
+        if ($path === '/network-leaders/create' && $method === 'POST') {
+            $handler = new FacilitatorHandler();
+            $handler->createNetworkLeader();
+            return;
+        }
+
+        if ($path === '/network-leaders/update' && $method === 'POST') {
+            $handler = new FacilitatorHandler();
+            $handler->updateNetworkLeader();
+            return;
+        }
+
+        if ($path === '/network-leaders/delete' && $method === 'POST') {
+            $handler = new FacilitatorHandler();
+            $handler->deleteNetworkLeader();
+            return;
+        }
+
+        if ($path === '/teachers' && $method === 'GET') {
+            $handler = new FacilitatorHandler();
+            $handler->getTeachers();
+            return;
+        }
+
+        if ($path === '/teachers/create' && $method === 'POST') {
+            $handler = new FacilitatorHandler();
+            $handler->createTeacher();
+            return;
+        }
+
+        if ($path === '/teachers/update' && $method === 'POST') {
+            $handler = new FacilitatorHandler();
+            $handler->updateTeacher();
+            return;
+        }
+
+        if ($path === '/teachers/delete' && $method === 'POST') {
+            $handler = new FacilitatorHandler();
+            $handler->deleteTeacher();
+            return;
+        }
+
+        // Events
         if ($path === '/events' && $method === 'GET') {
             $handler = new EventHandler();
             $handler->getEvents();
@@ -110,6 +162,7 @@ class Router
             return;
         }
 
+        // Batches
         if ($path === '/batches' && $method === 'GET') {
             $handler = new BatchHandler();
             $handler->listBatches();
@@ -134,6 +187,7 @@ class Router
             return;
         }
 
+        // Class Sessions
         if ($path === '/class-sessions' && $method === 'GET') {
             $handler = new ClassSessionHandler();
             $handler->listSessions();
@@ -158,6 +212,7 @@ class Router
             return;
         }
 
+        // Lessons
         if ($path === '/lessons' && $method === 'GET') {
             $handler = new LessonHandler();
             $handler->listLessons();
@@ -181,80 +236,29 @@ class Router
             $handler->removeLesson();
             return;
         }
-        if ($path === '/members/pending' && $method === 'GET') {
-            $handler = new MemberHandler();
-            $handler->getPendingMembers();
+
+        // Feedback
+        if ($path === '/feedback' && $method === 'GET') {
+            $handler = new FeedbackHandler();
+            $handler->getFeedback();
             return;
         }
 
-        if ($path === '/members/approve' && $method === 'POST') {
-            $handler = new MemberHandler();
-            $handler->approveMember();
+        if ($path === '/feedback/create' && $method === 'POST') {
+            $handler = new FeedbackHandler();
+            $handler->createFeedback();
             return;
         }
 
-        if ($path === '/members/reject' && $method === 'POST') {
-            $handler = new MemberHandler();
-            $handler->rejectMember();
+        if ($path === '/feedback/status' && $method === 'POST') {
+            $handler = new FeedbackHandler();
+            $handler->updateFeedbackStatus();
             return;
         }
 
-        // Network Leaders
-        if ($path === '/network-leaders' && $method === 'GET') {
-            (new FacilitatorHandler())->getNetworkLeaders();
-            return;
-        }
-        if ($path === '/network-leaders/create' && $method === 'POST') {
-            (new FacilitatorHandler())->createNetworkLeader();
-            return;
-        }
-        if ($path === '/network-leaders/update' && $method === 'POST') {
-            (new FacilitatorHandler())->updateNetworkLeader();
-            return;
-        }
-        if ($path === '/network-leaders/delete' && $method === 'POST') {
-            (new FacilitatorHandler())->deleteNetworkLeader();
-            return;
-        }
-
-        // Teachers
-        if ($path === '/teachers' && $method === 'GET') {
-            (new FacilitatorHandler())->getTeachers();
-            return;
-        }
-        if ($path === '/teachers/create' && $method === 'POST') {
-            (new FacilitatorHandler())->createTeacher();
-            return;
-        }
-        if ($path === '/teachers/update' && $method === 'POST') {
-            (new FacilitatorHandler())->updateTeacher();
-            return;
-        }
-        if ($path === '/teachers/delete' && $method === 'POST') {
-            (new FacilitatorHandler())->deleteTeacher();
-            return;
-        }
-        if ($path === '/class-sessions' && $method === 'GET') {
-            $handler = new ClassSessionHandler();
-            $handler->listSessions();
-            return;
-        }
-
-        if ($path === '/class-sessions/create' && $method === 'POST') {
-            $handler = new ClassSessionHandler();
-            $handler->addSession();
-            return;
-        }
-
-        if ($path === '/class-sessions/update' && $method === 'POST') {
-            $handler = new ClassSessionHandler();
-            $handler->editSession();
-            return;
-        }
-
-        if ($path === '/class-sessions/delete' && $method === 'POST') {
-            $handler = new ClassSessionHandler();
-            $handler->removeSession();
+        if ($path === '/feedback/delete' && $method === 'POST') {
+            $handler = new FeedbackHandler();
+            $handler->deleteFeedback();
             return;
         }
 

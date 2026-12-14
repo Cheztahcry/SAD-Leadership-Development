@@ -6,8 +6,11 @@
 # Dependencies
 /vendor/
 /node_modules/
+/data/
+/public/uploads/feedback
 
 # IDE & Editor Settings
+
 .vscode/
 .idea/
 *.sublime-workspace
@@ -23,4 +26,3 @@ Thumbs.db
 # SQL
 *.sql
 
-/data/
