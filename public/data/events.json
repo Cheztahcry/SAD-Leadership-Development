@@ -1,0 +1,58 @@
+[
+    {
+        "id": 1,
+        "date": "2026-12-06",
+        "title": "Sunday Worship Service",
+        "time": "09:00",
+        "place": "Main Sanctuary"
+    },
+    {
+        "id": 2,
+        "date": "2026-12-10",
+        "title": "Youth Fellowship",
+        "time": "17:00",
+        "place": "Fellowship Hall"
+    },
+    {
+        "id": 3,
+        "date": "2026-12-13",
+        "title": "Sunday Worship Service",
+        "time": "09:00",
+        "place": "Main Sanctuary"
+    },
+    {
+        "id": 4,
+        "date": "2026-12-17",
+        "title": "Prayer Meeting",
+        "time": "19:00",
+        "place": "Prayer Room"
+    },
+    {
+        "id": 5,
+        "date": "2026-12-20",
+        "title": "Sunday Worship Service",
+        "time": "09:00",
+        "place": "Main Sanctuary"
+    },
+    {
+        "id": 6,
+        "date": "2026-12-24",
+        "title": "Christmas Eve Program",
+        "time": "18:00",
+        "place": "Main Sanctuary"
+    },
+    {
+        "id": 7,
+        "date": "2026-12-27",
+        "title": "Sunday Worship Service",
+        "time": "09:00",
+        "place": "Main Sanctuary"
+    },
+    {
+        "id": 8,
+        "date": "2026-12-31",
+        "title": "Watch Night Service",
+        "time": "21:00",
+        "place": "Main Sanctuary"
+    }
+]
