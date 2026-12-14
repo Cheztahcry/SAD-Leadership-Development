@@ -350,6 +350,6 @@ include __DIR__ . '/includes/header.php';
   </div>
 </section>
 
-<script src="/js/api.js?v=<?= filemtime(__DIR__ . '/js/api.js') ?>"></script>
+<script src="/js/admin.js?v=<?= filemtime(__DIR__ . '/js/admin.js') ?>"></script>
 <script src="/js/leadership.js?v=<?= filemtime(__DIR__ . '/js/leadership.js') ?>"></script>
 <?php include __DIR__ . '/includes/footer.php'; ?>
