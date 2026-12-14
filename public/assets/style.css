@@ -1414,7 +1414,7 @@ body.feedback-open {
   }
 }
 
-/* Give page sections and controls more room to breathe across the site. */
+
 .content {
   gap: 24px;
   padding: clamp(24px, 3.4vw, 44px);
@@ -3052,7 +3052,7 @@ td {
   }
 }
 
-/* Consistent, high contrast controls and keyboard focus throughout the site. */
+
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 select,
 textarea {
@@ -3989,7 +3989,7 @@ body.ld-folder-mode [hidden] {
   }
 }
 
-/* Refined homepage calendar and event reminder panels. */
+
 .grid-home {
   grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
   align-items: stretch;
@@ -4252,7 +4252,7 @@ body.ld-folder-mode [hidden] {
   }
 }
 
-/* Solwin Harvest visual refresh: calm colors, readable type, and generous spacing. */
+
 :root {
   --ink: #17241b;
   --muted: #536158;
@@ -4415,7 +4415,7 @@ textarea:focus-visible, [tabindex]:focus-visible {
   th, td { padding: 12px 10px; }
 }
 
-/* Wrap table content so pages stay within the viewport on small screens. */
+
 .table-wrap,
 .pending-table-wrap,
 .member-directory-wrap {
