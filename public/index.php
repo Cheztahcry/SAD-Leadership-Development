@@ -21,15 +21,13 @@ include __DIR__ . '/includes/header.php';
 <section class="hero" id="welcome">
   <div class="copy">
     <img class="hero-logo" src="assets/church-logo.png" alt="Solwin Harvest emblem">
-    <span class="pill">Welcome Home</span>
     <h2>Love God.<br>Love People.<br><em>Make a Difference.</em></h2>
     <p>Discover a community where faith grows, friendships flourish, and lives are transformed through worship, fellowship, and service.</p>
-    <div class="cta"><a class="btn" href="register.php">Discover Our Community</a><a class="btn hero-outline" href="#ministries">Explore Our Ministries <span aria-hidden="true">→</span></a></div>
   </div>
   <div class="hero-pillars" aria-label="Our values">
-    <a href="#about"><span>♡</span><b>Worship</b><small>Grow closer to God</small></a>
-    <a href="leadership.php"><span>▤</span><b>Grow</b><small>Build your faith</small></a>
-    <a href="register.php"><span>♧</span><b>Serve</b><small>Make a difference</small></a>
+    <a><span>♡</span><b>Worship</b><small>Grow closer to God</small></a>
+    <a><span>▤</span><b>Grow</b><small>Build your faith</small></a>
+    <a><span>♧</span><b>Serve</b><small>Make a difference</small></a>
   </div>
 </section>
 
@@ -44,7 +42,7 @@ include __DIR__ . '/includes/header.php';
       <li>A welcoming place for everyone.</li>
       <li>Opportunities to grow spiritually.</li>
       <li>A community committed to serving others.</li>
-    </ul><a class="btn dark" href="register.php">Learn More About Us <span aria-hidden="true">→</span></a>
+    </ul>
   </article>
 </section>
 
@@ -56,24 +54,11 @@ include __DIR__ . '/includes/header.php';
     </div>
   </div>
   <div class="ministry-grid">
-    <a class="ministry-card" href="register.php"><span class="ministry-icon">♧</span><strong>Kids</strong>
-      <p>A joyful place for children to know God.</p>
-    </a>
-    <a class="ministry-card" href="register.php"><span class="ministry-icon">✳</span><strong>Youth</strong>
-      <p>Building faith and friendships together.</p>
-    </a>
-    <a class="ministry-card" href="register.php"><span class="ministry-icon">♧</span><strong>Young Adults</strong>
-      <p>Finding purpose through community.</p>
-    </a>
-    <a class="ministry-card" href="leadership.php"><span class="ministry-icon">♢</span><strong>Men</strong>
-      <p>Growing as faithful servant leaders.</p>
-    </a>
-    <a class="ministry-card" href="register.php"><span class="ministry-icon">♡</span><strong>Women</strong>
-      <p>Connected, encouraged, and equipped.</p>
-    </a>
-    <a class="ministry-card" href="register.php"><span class="ministry-icon">◎</span><strong>Outreach</strong>
-      <p>Serving our neighbors with compassion.</p>
-    </a>
+    <a class="ministry-card" href="register.php?community=Kid#community"><span class="ministry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-8-4.5-8-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 10-8 10Z"/><path d="M8 12h2l1-2 2 4 1-2h2"/></svg></span><strong>Kids</strong><p>A joyful place for children to know God.</p></a>
+    <a class="ministry-card" href="register.php?community=Teen#community"><span class="ministry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6M15 15c3.5-.5 6 1.4 6 4"/></svg></span><strong>Youth</strong><p>Building faith and friendships together.</p></a>
+    <a class="ministry-card" href="register.php?community=Young%20Adult#community"><span class="ministry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M8 13l4 3 4-3"/></svg></span><strong>Young Adults</strong><p>Finding purpose through community.</p></a>
+    <a class="ministry-card" href="register.php?community=Man#community"><span class="ministry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="14" r="6"/><path d="m14.5 9.5 6-6M16 3h5v5"/></svg></span><strong>Men</strong><p>Growing as faithful servant leaders.</p></a>
+    <a class="ministry-card" href="register.php?community=Woman#community"><span class="ministry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="5"/><path d="M12 13v8m-4-3h8"/></svg></span><strong>Women</strong><p>Connected, encouraged, and equipped.</p></a>
   </div>
 </section>
 
@@ -85,7 +70,7 @@ include __DIR__ . '/includes/header.php';
     <div class="legend"><span><i></i>Event scheduled</span><span><b></b>Selected date</span></div>
     <div class="selected-events" id="selected-events"><small><?= h(strtoupper(date('l, F j, Y', strtotime($selected)))) ?></small>
       <?php if ($dayEvents): ?><ul class="event-list"><?php foreach ($dayEvents as $e): ?>
-            <li class="detail-trigger" tabindex="0" role="button" data-title="<?= h($e['title']) ?>" data-date="<?= h(date('F j, Y', strtotime($e['date']))) ?>" data-time="<?= h(fmt_time($e['time'])) ?>" data-place="<?= h($e['place']) ?>">
+            <li class="event-reminder">
               <div class="when"><small><?= h(date('M', strtotime($e['date']))) ?></small><b><?= h(date('j', strtotime($e['date']))) ?></b></div>
               <div><strong><?= h($e['title']) ?></strong><span><?= h(fmt_time($e['time'])) ?> · <?= h($e['place']) ?></span></div><span class="row-arrow">→</span>
             </li>
@@ -97,7 +82,7 @@ include __DIR__ . '/includes/header.php';
     <div class="upcoming-heading"><div><small class="eyebrow">SAVE THE DATE</small><h2>Event Reminders</h2></div><span class="event-reminder-count"><?= count($upcoming) ?> planned</span></div>
     <p class="upcoming-intro">Keep track of church gatherings and upcoming activities.</p>
     <?php if ($upcoming): ?><ul class="event-list"><?php foreach ($upcoming as $e): ?>
-          <li class="detail-trigger" tabindex="0" role="button" data-title="<?= h($e['title']) ?>" data-date="<?= h(date('F j, Y', strtotime($e['date']))) ?>" data-time="<?= h(fmt_time($e['time'])) ?>" data-place="<?= h($e['place']) ?>">
+          <li class="event-reminder">
             <div class="when"><small><?= h(date('M', strtotime($e['date']))) ?></small><b><?= h(date('j', strtotime($e['date']))) ?></b></div>
             <div><strong><?= h($e['title']) ?></strong><span><?= h(fmt_time($e['time'])) ?> · <?= h($e['place']) ?></span></div><span class="row-arrow">→</span>
           </li>
@@ -122,15 +107,21 @@ include __DIR__ . '/includes/header.php';
 </section>
 
 <footer class="home-footer" id="contact">
-  <div class="footer-brand"><img src="assets/church-logo.png" alt="">
-    <div><strong><?= h(CHURCH_NAME) ?></strong>
-      <p>Love God Love people Winsols and make disciples.<br>
-        Sunday Worship service 8 AM
-      </p>
+  <div class="footer-brand">
+    <img src="assets/church-logo.png" alt="">
+    <div>
+      <strong><?= h(CHURCH_NAME) ?></strong>
+      <p>Love God, love people, win souls, and make disciples.<br>Sunday worship service, 8:00 AM</p>
     </div>
   </div>
-  <div><small>Quick Links</small><a href="index.php">Home</a><a href="register.php">Register</a><a href="leadership.php">Leadership Development</a><a href="#events">Events</a></div>
-  <div><small>Visit Us</small><span>Solwin Harvest Ministry Inc.</span><span>Philippines</span><span>Sunday worship · 9:00 AM</span></div>
+ 
+
+  <div class="footer-contact">
+    <small>Contact &amp; Connect</small>
+    <span class="footer-contact-item footer-contact-placeholder"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.5V10H7v3h2.9v8z"/></svg><span>Facebook page</span></span>
+    <span class="footer-contact-item footer-contact-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>Email </span></span>
+    <span class="footer-contact-item footer-contact-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a15 15 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg><span>Phone</span></span>
+  </div>
   <div class="footer-bottom"><span>© <?= date('Y') ?> <?= h(CHURCH_NAME) ?></span><span>Church Member Information and Management System</span></div>
 </footer>
 
@@ -143,31 +134,40 @@ include __DIR__ . '/includes/header.php';
 <script>
   (function() {
     var dialog = document.getElementById('eventDialog');
-
-    function showDetails(row) {
-      document.getElementById('dialogTitle').textContent = row.dataset.title;
-      document.getElementById('dialogDate').textContent = row.dataset.date;
-      document.getElementById('dialogTime').textContent = row.dataset.time || 'Time to be announced';
-      document.getElementById('dialogPlace').textContent = row.dataset.place || 'Location to be announced';
-      dialog.showModal();
-    }
-    document.querySelectorAll('.detail-trigger').forEach(function(row) {
-      row.addEventListener('click', function() {
-        showDetails(row);
-      });
-      row.addEventListener('keydown', function(event) {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          showDetails(row);
-        }
-      });
-    });
     document.querySelector('.dialog-close').addEventListener('click', function() {
       dialog.close();
     });
     dialog.addEventListener('click', function(event) {
       if (event.target === dialog) dialog.close();
     });
+
+    var calendarCard = document.querySelector('.calendar-card');
+    if (!calendarCard) return;
+
+    async function loadCalendar(url, updateHistory) {
+      try {
+        var response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok) throw new Error('Calendar could not be updated.');
+        var html = await response.text();
+        var nextDocument = new DOMParser().parseFromString(html, 'text/html');
+        var nextCalendar = nextDocument.querySelector('.calendar-card');
+        if (!nextCalendar) throw new Error('Calendar could not be updated.');
+        calendarCard.innerHTML = nextCalendar.innerHTML;
+        if (updateHistory) history.pushState({}, '', url);
+        var selectedEvents = calendarCard.querySelector('#selected-events');
+        if (selectedEvents) selectedEvents.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (error) {
+        window.location.href = url;
+      }
+    }
+
+    calendarCard.addEventListener('click', function(event) {
+      var link = event.target.closest('a.cal-nav, a.cal-cell:not(.empty)');
+      if (!link) return;
+      event.preventDefault();
+      loadCalendar(link.href, true);
+    });
+    window.addEventListener('popstate', function() { loadCalendar(window.location.href, false); });
   })();
 </script>
 <?php include __DIR__ . '/includes/footer.php'; ?>
