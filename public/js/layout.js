@@ -61,7 +61,7 @@
       feedbackSubmit.textContent = 'Sending...';
       feedbackStatus.textContent = '';
       try {
-        var response = await fetch('feedback.php', {
+        var response = await fetch('/api.php/feedback/create', {
           method: 'POST',
           body: new FormData(feedbackForm),
           headers: { Accept: 'application/json' }
@@ -73,6 +73,8 @@
         feedbackWordCount.classList.remove('over-limit');
         feedbackStatus.textContent = result.message;
         feedbackStatus.className = 'feedback-status success';
+        window.dispatchEvent(new CustomEvent('feedback:created'));
+        
       } catch (error) {
         feedbackStatus.textContent = error.message || 'Unable to send feedback. Please try again.';
         feedbackStatus.className = 'feedback-status error';
@@ -133,7 +135,7 @@
   }
 
   document
-    .querySelectorAll('input[name="surname"], input[name="firstname"], input[name="middle_name"], input[name="network_leader"], input[name="name"], input[id="student-name"]')
+    .querySelectorAll('input[name="surname"], input[name="last_name"], input[name="firstname"], input[name="middle_name"], input[name="network_leader"], input[name="name"], input[id="student-name"]')
     .forEach(function (input) {
       input.setAttribute('pattern', "[A-Za-zÀ-ÖØ-öø-ÿñÑ .'-]+");
       input.setAttribute('title', 'Only letters, spaces, apostrophes, periods, and hyphens are allowed');

@@ -460,5 +460,118 @@ $(document).ready(function () {
 
         $('#enrolleeSearch').on('input', filterEnrollees);
         $('#enrolleeBatch').on('change', filterEnrollees);
+    
     }
+    // 6. Feedback Panel (Connected to /api.php/feedback)
+    function loadFeedback() {
+        const $tbody = $('#feedbackTbody');
+        if (!$tbody.length) return;
+
+        $.ajax({
+            url: '/api.php/feedback',
+            type: 'GET',
+            dataType: 'json',
+            cache: false
+        }).done(function (res) {
+            const rows = res.records || [];
+            const totalCount = rows.length;
+            const unreadCount = rows.filter(item => !item.is_read).length;
+
+            $('#folderFeedbackCount').text(totalCount);
+            $('#feedbackBadgeCount').text(
+                unreadCount > 0
+                    ? `${unreadCount} unread / ${totalCount} total`
+                    : `${totalCount} ${totalCount === 1 ? 'submission' : 'submissions'}`
+            );
+
+            $tbody.empty();
+
+            if (totalCount === 0) {
+                $('#feedbackTableWrap').prop('hidden', true);
+                $('#feedbackEmptyNote').prop('hidden', false);
+                return;
+            }
+
+            $('#feedbackTableWrap').prop('hidden', false);
+            $('#feedbackEmptyNote').prop('hidden', true);
+
+            rows.forEach(function (item) {
+                const id = item.feedback_id || item.id;
+                const isRead = Boolean(item.is_read);
+                const fullName = item.full_name || `${item.first_name || ''} ${item.last_name || ''}`.trim();
+                const nameWithEmail = item.email
+                    ? `${escapeHtml(fullName)}<br><small><a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a></small>`
+                    : escapeHtml(fullName);
+                const attachmentCell = item.attachment_path
+                    ? `<a href="${escapeHtml(item.attachment_path)}" target="_blank" rel="noopener noreferrer">View</a>`
+                    : '—';
+                const submittedDate = item.submitted_at
+                    ? displayDate(String(item.submitted_at).split(/[T ]/)[0])
+                    : '';
+
+                const $tr = $('<tr>').toggleClass('is-read', isRead).append(
+                    $('<td>').text(item.feedback_type || ''),
+                    $('<td>').html(nameWithEmail),
+                    $('<td>').text(item.section || ''),
+                    $('<td>').text(item.message || ''),
+                    $('<td>').html(attachmentCell),
+                    $('<td>').text(submittedDate),
+                    $('<td>').append(
+                        $(`<button type="button" class="btn ${isRead ? 'ghost' : ''} small"></button>`)
+                            .text(isRead ? 'Done ✓' : 'Mark as Done')
+                            .on('click', function () {
+                                toggleFeedbackStatus(id, !isRead);
+                            }),
+                        ' ',
+                        $('<button type="button" class="btn danger small">Delete</button>')
+                            .on('click', function () {
+                                deleteFeedbackEntry(id);
+                            })
+                    )
+                );
+                $tbody.append($tr);
+            });
+        }).fail(function () {
+            $('#feedbackTableWrap').prop('hidden', true);
+            $('#feedbackEmptyNote').prop('hidden', false);
+        });
+    }
+
+    function toggleFeedbackStatus(feedbackId, isRead) {
+        $.ajax({
+            url: '/api.php/feedback/status',
+            method: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            data: JSON.stringify({
+                feedback_id: feedbackId,
+                is_read: isRead
+            })
+        }).done(function (res) {
+            if (res.success) {
+                loadFeedback();
+            }
+        });
+    }
+
+    function deleteFeedbackEntry(feedbackId) {
+        if (!confirm('Delete this feedback entry?')) return;
+
+        $.ajax({
+            url: '/api.php/feedback/delete',
+            method: 'POST',
+            contentType: 'application/json',
+            dataType: 'json',
+            data: JSON.stringify({ feedback_id: feedbackId })
+        }).done(function (res) {
+            if (res.success) {
+                loadFeedback();
+            }
+        });
+    }
+
+    loadFeedback();
+    $(window).on('feedback:created', function () {
+    loadFeedback();
+    });
 });
