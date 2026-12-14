@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $present = array_values(array_unique(array_intersect(array_map('intval', $_POST['present'] ?? []), $validIds)));
     $attendance[(string)$id] = $present;
     save_data('class_attendance', $attendance);
-    flash('ok', 'Attendance saved for ' . count($present) . ' of ' . count($students) . ' students.');
+    flash('modal', 'Attendance Saved');
     header('Location: class-attendance.php?id=' . $id);
     exit;
 }

@@ -1,17 +1,1 @@
-[
-    {
-        "id": 1,
-        "surname": "tryulit",
-        "firstname": "testt",
-        "middle_name": "",
-        "birthday": "2001-02-22",
-        "gender": "F",
-        "cell_leader": "Cell Leader 4",
-        "network_leader": "Network Leader 2",
-        "community": "Young Adult",
-        "phone": "22222222222",
-        "messenger": "http:\/\/localhost\/SAD-Leadership-Development\/public\/register.php",
-        "email": "tryulit@gmail.com",
-        "registered": "2026-12-14"
-    }
-]
+[]

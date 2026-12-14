@@ -58,9 +58,7 @@ if (is_admin() && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? 
             }
             if ($enrolledCount || $updatedCount) {
                 save_data('leadership_students', $students);
-                $message = $enrolledCount . ' student(s) enrolled';
-                if ($updatedCount) $message .= ' and ' . $updatedCount . ' existing enrollment(s) assigned to the selected level';
-                flash('ok', $message . '.');
+                flash('modal', 'Assigned Successfully');
             } else {
                 flash('err', 'No valid member names were found in the selection.');
             }

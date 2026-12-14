@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         else {
             $sessions[] = ['id' => new_id($sessions), 'teacher_id' => $teacherId, 'lesson_id' => $lessonId, 'batch_id' => $batchId, 'class_date' => $date, 'delivery_mode' => $mode, 'room_type' => $roomType];
             save_data('class_sessions', $sessions);
-            flash('ok', 'Class session created. Its attendance window is now available.');
+            flash('modal', 'Session Created');
         }
     } elseif ($action === 'delete') {
         $id = (int)($_POST['id'] ?? 0);
@@ -115,7 +115,7 @@ include __DIR__ . '/includes/header.php';
                             <td><?= h($session['room_type'] ?? '—') ?></td>
                             <td><a class="btn small" href="class-attendance.php?id=<?= (int)$session['id'] ?>">Take attendance</a></td>
                             <td>
-                                <form method="post" onsubmit="return confirm('Delete this session and its attendance?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$session['id'] ?>"><button class="btn small danger" type="submit">Delete</button></form>
+                                <form method="post" class="delete-session-form"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$session['id'] ?>"><button class="btn small danger" type="submit">Delete</button></form>
                             </td>
                         </tr><?php endforeach; ?>
                     <?php if (!$sessions): ?><tr>
@@ -125,8 +125,33 @@ include __DIR__ . '/includes/header.php';
         </div>
     </div>
 </section>
+<dialog class="action-notice session-delete-dialog" id="sessionDeleteDialog" aria-labelledby="sessionDeleteTitle">
+    <small class="eyebrow">Confirm deletion</small>
+    <h2 id="sessionDeleteTitle">Are you sure you want to delete this session?</h2>
+    <div class="session-delete-actions"><button type="button" class="btn ghost" id="cancelSessionDelete">Cancel</button><button type="button" class="btn danger" id="confirmSessionDelete">Delete Session</button></div>
+</dialog>
 <script>
   (function() {
+    var deleteDialog = document.getElementById('sessionDeleteDialog');
+    var deleteForm = null;
+    document.querySelectorAll('.delete-session-form').forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        event.preventDefault();
+        deleteForm = form;
+        deleteDialog.showModal();
+      });
+    });
+    document.getElementById('cancelSessionDelete').addEventListener('click', function() {
+      deleteForm = null;
+      deleteDialog.close();
+    });
+    document.getElementById('confirmSessionDelete').addEventListener('click', function() {
+      if (deleteForm) HTMLFormElement.prototype.submit.call(deleteForm);
+    });
+    deleteDialog.addEventListener('click', function(event) {
+      if (event.target === deleteDialog) { deleteForm = null; deleteDialog.close(); }
+    });
+
     var folderHome = document.getElementById('class-session-folders');
     var toolbar = document.getElementById('classSessionFolderToolbar');
     var folderName = document.getElementById('activeClassSessionFolderName');

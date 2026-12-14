@@ -57,6 +57,27 @@ if (($_GET['ajax'] ?? '') === 'member_search') {
     return $member[$sort] ?? '';
   };
   usort($filteredMembers, fn($a, $b) => $direction * strnatcasecmp((string)$sortValue($a), (string)$sortValue($b)));
+  if (($_GET['format'] ?? '') === 'csv') {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="recent-members.csv"');
+    echo "\xEF\xBB\xBF";
+    $output = fopen('php://output', 'w');
+    $csvSafe = function ($value): string {
+      $value = (string)$value;
+      return preg_match('/^[\t\r ]*[=+\-@]/', $value) ? "'" . $value : $value;
+    };
+    fputcsv($output, ['First Name', 'Middle Name', 'Last Name', 'Birthday', 'Date of Registration', 'Cell Leader', 'Network Leader', 'Community', 'Phone Number', 'Email Address', 'Facebook Messenger']);
+    foreach ($filteredMembers as $member) {
+      fputcsv($output, array_map($csvSafe, [
+        $member['firstname'] ?? '', $member['middle_name'] ?? '', $member['surname'] ?? '',
+        $member['birthday'] ?? '', $member['registered'] ?? '', $member['cell_leader'] ?? '',
+        $member['network_leader'] ?? '', $member['community'] ?? '', $member['phone'] ?? '',
+        $member['email'] ?? '', $member['messenger'] ?? '',
+      ]));
+    }
+    fclose($output);
+    exit;
+  }
   $total = count($filteredMembers);
   $pages = max(1, (int)ceil($total / $perPage));
   $page = min($page, $pages);
@@ -103,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         save_data('members', $members);
         array_splice($pendingRegistrations, $pendingIndex, 1);
         save_data('pending_registrations', array_values($pendingRegistrations));
-        flash('ok', 'Registration approved and added to Recent Members.');
+        flash('modal', 'Student registration approved.');
       }
     }
     header('Location: admin.php#pending-registrations');
@@ -161,7 +182,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       }
       unset($student);
       save_data('leadership_students', $leadershipStudents);
-      flash('ok', 'Member information updated.');
+      flash('modal', 'Information Updated');
     }
     header('Location: admin.php#recent');
     exit;
@@ -205,10 +226,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           $e = compact('id', 'date', 'title', 'time', 'place', 'description');
         }
         unset($e);
-        flash('ok', 'Event updated.');
+        flash('modal', 'Event Updated');
       } else {
         $events[] = ['id' => new_id($events), 'date' => $date, 'title' => $title, 'time' => $time, 'place' => $place, 'description' => $description];
-        flash('ok', 'Event added to the calendar.');
+        flash('modal', 'Event Added');
       }
       save_data('events', $events);
       $_POST['d'] = $date;
@@ -231,7 +252,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($ids) $att[$date] = $ids;
     else unset($att[$date]);
     save_data('attendance', $att);
-    flash('ok', 'Attendance saved for ' . date('F j, Y', strtotime($date)) . ' (' . count($ids) . ' present).');
+    flash('modal', 'Attendance Saved');
     $back('#attendance');
     exit;
   }
@@ -574,7 +595,7 @@ include __DIR__ . '/includes/header.php';
       </table>
     </div>
     <div class="member-table-actions">
-      <div class="member-pagination"><label class="sr-only" for="memberPerPage">Rows per page</label><button type="button" class="btn ghost small" id="memberPrevious" disabled>Previous</button><span id="memberPageInfo">Page 1 of 1</span><button type="button" class="btn ghost small" id="memberNext" disabled>Next</button></div><button type="button" class="btn small member-print-button" id="printMembers"><span aria-hidden="true">⎙</span> Print Members</button>
+      <div class="member-pagination"><label class="sr-only" for="memberPerPage">Rows per page</label><button type="button" class="btn ghost small" id="memberPrevious" disabled>Previous</button><span id="memberPageInfo">Page 1 of 1</span><button type="button" class="btn ghost small" id="memberNext" disabled>Next</button></div><button type="button" class="btn ghost small" id="exportMembers">Export to Excel</button><button type="button" class="btn small member-print-button" id="printMembers"><span aria-hidden="true">⎙</span> Print Members</button>
     </div>
   </div>
 
@@ -597,7 +618,10 @@ include __DIR__ . '/includes/header.php';
         <label class="field"><span>Network Leader</span><select name="network_leader" required>
             <option value="">Select a Network Leader</option><?php foreach ($memberNetworkLeaderOptions as $leader): ?><option value="<?= h($leader) ?>" <?= ($editingMember['network_leader'] ?? '') === $leader ? 'selected' : '' ?>><?= h($leader) ?></option><?php endforeach; ?>
           </select></label>
-        <?php foreach ([['community', 'Community', 'text'], ['phone', 'Phone Number', 'tel'], ['email', 'Email Address', 'email'], ['messenger', 'Facebook Messenger Link', 'url']] as [$field, $label, $type]): ?>
+        <label class="field"><span>Community</span><select name="community" required>
+            <option value="">Select a Community</option><?php foreach ($communityOptions as $community): ?><option value="<?= h($community) ?>" <?= ($editingMember['community'] ?? '') === $community ? 'selected' : '' ?>><?= h($community) ?></option><?php endforeach; ?>
+          </select></label>
+        <?php foreach ([['phone', 'Phone Number', 'tel'], ['email', 'Email Address', 'email'], ['messenger', 'Facebook Messenger Link', 'url']] as [$field, $label, $type]): ?>
           <label class="field"><span><?= h($label) ?></span><input type="<?= h($type) ?>" name="<?= h($field) ?>" value="<?= h($editingMember[$field] ?? '') ?>" <?= $field === 'messenger' ? 'maxlength="300"' : '' ?> required></label>
         <?php endforeach; ?>
         <label class="field"><span>Gender</span><select name="gender" required>
@@ -726,15 +750,23 @@ include __DIR__ . '/includes/header.php';
     <div>
       <?php foreach ($byDate[$selected] ?? [] as $e): ?><p class="hint">Event: <strong><?= h($e['title']) ?></strong> · <?= h(fmt_time($e['time'])) ?></p><?php endforeach; ?>
       <form method="post" action="admin.php?m=<?= h($ym) ?>&d=<?= h($selected) ?>#">
-        <input type="hidden" name="action" value="save_">
+        <input type="hidden" name="action" value="save_attendance">
         <input type="hidden" name="d" value="<?= h($selected) ?>">
-        <div class="check-list dashboard-check-list">
+        <div class="attendance-student-tools">
+          <label class="field"><span>Search registered students</span><input type="search" id="attendanceStudentSearch" placeholder="Search by name..."></label>
+          <label class="field"><span>Rows per page</span><select id="attendanceRowsPerPage"><option value="10">10</option><option value="25">25</option><option value="50">50</option></select></label>
+        </div>
+        <div class="attendance-student-list">
+        <div class="check-list dashboard-check-list" id="attendanceStudentList">
           <?php foreach ($members as $m): ?>
-            <label><input type="checkbox" name="present[]" value="<?= (int)$m['id'] ?>" <?= in_array($m['id'], $presentSel, true) ? 'checked' : '' ?>>
+            <label class="attendance-student-row" data-student-name="<?= h(norm($m['firstname'] . ' ' . $m['surname'])) ?>"><input type="checkbox" name="present[]" value="<?= (int)$m['id'] ?>" <?= in_array($m['id'], $presentSel, true) ? 'checked' : '' ?>>
               <div class="initial <?= strtolower($m['gender']) ?>"><?= h(strtoupper(substr($m['firstname'], 0, 1) . substr($m['surname'], 0, 1))) ?></div><strong><?= h($m['firstname'] . ' ' . $m['surname']) ?></strong>
             </label>
           <?php endforeach; ?>
         </div>
+        <p class="empty-note" id="attendanceNoMatches" hidden>No registered students match your search.</p>
+        </div>
+        <?php if ($members): ?><div class="attendance-pagination"><span id="attendancePageSummary" aria-live="polite"></span><button type="button" class="btn ghost small" id="attendancePreviousPage">Previous Page</button><button type="button" class="btn ghost small" id="attendanceNextPage">Next</button></div><?php endif; ?>
         <?php if ($members): ?><button class="btn" type="submit">Save attendance</button><?php else: ?><p class="empty-note">No registered members yet.</p><?php endif; ?>
       </form>
     </div>
@@ -785,6 +817,82 @@ include __DIR__ . '/includes/header.php';
       });
     });
     showDashboardFolder();
+
+    function initAttendanceChecklist() {
+      var attendanceStudentList = document.getElementById('attendanceStudentList');
+      if (!attendanceStudentList || !attendanceStudentList.querySelector('.attendance-student-row')) return;
+      var attendanceRows = Array.prototype.slice.call(attendanceStudentList.querySelectorAll('.attendance-student-row'));
+      var attendanceSearch = document.getElementById('attendanceStudentSearch');
+      var attendancePageSize = document.getElementById('attendanceRowsPerPage');
+      var attendancePageSummary = document.getElementById('attendancePageSummary');
+      var attendancePrevious = document.getElementById('attendancePreviousPage');
+      var attendanceNext = document.getElementById('attendanceNextPage');
+      var attendanceNoMatches = document.getElementById('attendanceNoMatches');
+      var attendanceCurrentPage = 1;
+
+      function filterAttendanceStudents(resetPage) {
+        if (resetPage) attendanceCurrentPage = 1;
+        var query = attendanceSearch.value.trim().toLocaleLowerCase();
+        var matches = attendanceRows.filter(function(row) {
+          return !query || row.dataset.studentName.toLocaleLowerCase().includes(query);
+        });
+        var pageSize = parseInt(attendancePageSize.value, 10);
+        var pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+        attendanceCurrentPage = Math.min(attendanceCurrentPage, pageCount);
+        var start = (attendanceCurrentPage - 1) * pageSize;
+        var end = Math.min(start + pageSize, matches.length);
+        attendanceRows.forEach(function(row) { row.hidden = true; });
+        matches.slice(start, end).forEach(function(row) { row.hidden = false; });
+        attendanceNoMatches.hidden = matches.length > 0;
+        attendancePageSummary.textContent = matches.length ? 'Showing ' + (start + 1) + '–' + end + ' of ' + matches.length + ' · Page ' + attendanceCurrentPage + ' of ' + pageCount : 'No matching students';
+        attendancePrevious.disabled = attendanceCurrentPage <= 1;
+        attendanceNext.disabled = attendanceCurrentPage >= pageCount;
+      }
+
+      attendanceSearch.addEventListener('input', function() { filterAttendanceStudents(true); });
+      attendancePageSize.addEventListener('change', function() { filterAttendanceStudents(true); });
+      attendancePrevious.addEventListener('click', function() { attendanceCurrentPage--; filterAttendanceStudents(false); });
+      attendanceNext.addEventListener('click', function() { attendanceCurrentPage++; filterAttendanceStudents(false); });
+      filterAttendanceStudents(false);
+    }
+    initAttendanceChecklist();
+
+    var attendancePanel = document.getElementById('attendance');
+    if (attendancePanel) {
+      var attendanceCalendarRequest = 0;
+      async function loadAttendanceDate(url, updateHistory) {
+        var requestId = ++attendanceCalendarRequest;
+        attendancePanel.classList.add('attendance-loading');
+        try {
+          var response = await fetch(url.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+          if (!response.ok) throw new Error('Attendance date could not be updated.');
+          var html = await response.text();
+          var nextDocument = new DOMParser().parseFromString(html, 'text/html');
+          var nextPanel = nextDocument.getElementById('attendance');
+          if (!nextPanel || requestId !== attendanceCalendarRequest) return;
+          attendancePanel.innerHTML = nextPanel.innerHTML;
+          if (updateHistory) history.pushState({}, '', url.href);
+          initAttendanceChecklist();
+          showDashboardFolder('attendance');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (error) {
+          if (requestId === attendanceCalendarRequest) window.location.href = url.href;
+        } finally {
+          if (requestId === attendanceCalendarRequest) attendancePanel.classList.remove('attendance-loading');
+        }
+      }
+      attendancePanel.addEventListener('click', function(event) {
+        var link = event.target.closest('a.cal-nav, a.cal-cell:not(.empty)');
+        if (!link || !attendancePanel.contains(link)) return;
+        event.preventDefault();
+        var url = new URL(link.href, window.location.href);
+        url.hash = 'attendance';
+        loadAttendanceDate(url, true);
+      });
+      window.addEventListener('popstate', function() {
+        if (window.location.hash === '#attendance') loadAttendanceDate(new URL(window.location.href), false);
+      });
+    }
 
     var searchPanel = document.getElementById('recent');
     var searchInput = document.getElementById('memberSearch');
@@ -968,6 +1076,19 @@ include __DIR__ . '/includes/header.php';
       });
       document.getElementById('printMembers').addEventListener('click', function() {
         window.print();
+      });
+      document.getElementById('exportMembers').addEventListener('click', function() {
+        var params = new URLSearchParams({
+          ajax: 'member_search', format: 'csv', q: normalized(searchInput.value),
+          community: document.getElementById('memberCommunity').value,
+          cell_leader: document.getElementById('memberCellLeader').value,
+          network_leader: document.getElementById('memberNetworkLeader').value,
+          birthday: document.getElementById('memberBirthday').value,
+          gender: document.getElementById('memberGender').value,
+          sort: document.getElementById('memberSort').value,
+          direction: document.getElementById('memberOrder').value
+        });
+        window.location.href = 'admin.php?' + params.toString();
       });
       loadMemberResults(1);
     }
