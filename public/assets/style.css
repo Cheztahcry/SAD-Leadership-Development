@@ -65,13 +65,13 @@ button,
 
 .sidebar {
   position: sticky;
-  top: 16px;
+  top: 0;
   display: flex;
   flex: 0 0 250px;
   flex-direction: column;
   align-self: flex-start;
   width: 250px;
-  height: calc(100vh - 32px);
+  height: 100vh;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -235,9 +235,7 @@ button,
 }
 
 .topbar {
-  position: sticky;
-  z-index: 5;
-  top: 0;
+  position: static;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2179,7 +2177,7 @@ button:focus-visible {
 }
 
 .form-wrap {
-  width: min(100%, 760px);
+  width: min(100%, 700px);
   margin-inline: auto;
   padding: clamp(22px, 4vw, 38px);
 }
@@ -2190,7 +2188,7 @@ button:focus-visible {
 }
 
 .form-wrap form {
-  max-width: 620px;
+  max-width: none;
 }
 
 .form-wrap .row2 {
@@ -4274,11 +4272,13 @@ h1, h2, h3, .hero h2, .calendar-card .cal-head strong {
 }
 
 .app {
-  width: min(1600px, calc(100% - 40px));
-  margin: 20px auto;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0 auto;
   background: var(--paper);
-  border-color: rgba(255,255,255,.85);
-  border-radius: 24px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .sidebar {
