@@ -51,5 +51,14 @@
         "class_date": "2027-01-01",
         "delivery_mode": "Onsite",
         "room_type": "Pastors Office"
+    },
+    {
+        "id": 7,
+        "teacher_id": 2,
+        "lesson_id": 3,
+        "batch_id": 4,
+        "class_date": "2026-12-26",
+        "delivery_mode": "Online",
+        "room_type": "Annex"
     }
 ]
