@@ -288,6 +288,18 @@ class Router
             return;
         }
 
+        if ($path === '/events/create' && $method === 'POST') {
+            $handler = new EventHandler();
+            $handler->addEvent();
+            return;
+        }
+
+        if ($path === '/events/update' && $method === 'POST') {
+            $handler = new EventHandler();
+            $handler->updateEvent();
+            return;
+        }
+
         http_response_code(404);
         echo "404 Not Found — Received: {$method} {$path}";
     }

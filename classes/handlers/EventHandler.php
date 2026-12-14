@@ -105,4 +105,48 @@ class EventHandler
 
         echo json_encode(['success' => true, 'message' => 'Event deleted successfully.']);
     }
+
+    public function updateEvent(): void
+    {
+        header('Content-Type: application/json');
+
+        $rawInput = file_get_contents('php://input');
+        $data = json_decode($rawInput, true);
+        if (!is_array($data)) {
+            $data = $_POST;
+        }
+
+        $eventId = (int)($data['event_id'] ?? 0);
+        $title   = trim((string)($data['event_title'] ?? ''));
+        $date    = trim((string)($data['event_date'] ?? ''));
+        $time    = trim((string)($data['event_time'] ?? ''));
+        $place   = trim((string)($data['location'] ?? ''));
+
+        if ($eventId <= 0 || $title === '' || $date === '' || $time === '' || $place === '') {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Valid event ID and all event fields are required.']);
+            return;
+        }
+
+        if (!$this->isValidDate($date)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Invalid date format. Expected YYYY-MM-DD.']);
+            return;
+        }
+
+        if (!$this->isValidTime($time)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Invalid time format. Expected HH:MM or HH:MM:SS.']);
+            return;
+        }
+
+        $service = new Events();
+        if (!$service->update($eventId, $title, $date, $time, $place)) {
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => 'Failed to update event.']);
+            return;
+        }
+
+        echo json_encode(['success' => true, 'message' => 'Event updated successfully.']);
+    }
 }

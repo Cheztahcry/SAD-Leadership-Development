@@ -64,23 +64,23 @@ class ClassSessionHandler
         $batchId      = filter_var($_POST['batch_id'] ?? null, FILTER_VALIDATE_INT);
         $classDate    = trim((string)($_POST['class_date'] ?? ''));
         $deliveryMode = trim((string)($_POST['delivery_mode'] ?? ''));
-        $roomType     = $deliveryMode === 'Onsite' ? trim((string)($_POST['room_type'] ?? '')) : '';
+        $roomType = $deliveryMode === 'Onsite' ? trim((string)($_POST['room_type'] ?? '')) : null;
 
         if (
-            $classId === false || $classId < 1 ||
             $teacherId === false || $teacherId < 1 ||
             $lessonId === false || $lessonId < 1 ||
             $batchId === false || $batchId < 1 ||
             !$this->isValidDate($classDate) ||
-            !in_array($deliveryMode, self::ALLOWED_MODES, true)
+            !in_array($deliveryMode, self::ALLOWED_MODES, true) ||
+            ($deliveryMode === 'Onsite' && $roomType === '')
         ) {
             http_response_code(400);
             echo json_encode([
                 'success' => false,
-                'message' => 'Valid class_id, teacher_id, lesson_id, batch_id, class_date (YYYY-MM-DD), and delivery_mode (Onsite or Online) are required.'
+                'message' => 'Valid teacher, lesson, batch, date, delivery mode, and room type (for Onsite) are required.'
             ]);
             return;
-        }
+}
 
         $service = new ClassSessions();
         if (!$service->update($classId, $teacherId, $classDate, $deliveryMode, $lessonId, $batchId, $roomType)) {
