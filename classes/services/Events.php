@@ -18,7 +18,7 @@ class Events extends DataBase
     {
         try {
             $stmt = $this->pdo->query(
-                "SELECT event_id, title, date, time, place,
+                "SELECT event_id, title, date, time, place
                 FROM events
                 ORDER BY date ASC, event_id ASC"
             );
