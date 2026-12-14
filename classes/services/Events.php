@@ -18,9 +18,9 @@ class Events extends DataBase
     {
         try {
             $stmt = $this->pdo->query(
-                "SELECT event_id, title, event_date, place, description
+                "SELECT event_id, title, date, time, place,
                 FROM events
-                ORDER BY event_date ASC, event_id ASC"
+                ORDER BY date ASC, event_id ASC"
             );
             return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         } catch (PDOException $e) {
