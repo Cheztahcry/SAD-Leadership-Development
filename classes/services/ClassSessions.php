@@ -69,7 +69,7 @@ class ClassSessions extends DataBase
             $stmt->bindValue(':p_delivery_mode', $deliveryMode, PDO::PARAM_STR);
             $stmt->bindValue(':p_lesson_id', $lessonId, PDO::PARAM_INT);
             $stmt->bindValue(':p_batch_id', $batchId, PDO::PARAM_INT);
-            $stmt->bindValue(':p_room_type', $roomType, PDO::PARAM_STR);
+            $stmt->bindValue(':p_room_type', $roomType, $roomType === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
 
             return $stmt->execute();
         } catch (PDOException $e) {
@@ -105,7 +105,7 @@ class ClassSessions extends DataBase
             $stmt->bindValue(':p_delivery_mode', $deliveryMode, PDO::PARAM_STR);
             $stmt->bindValue(':p_lesson_id', $lessonId, PDO::PARAM_INT);
             $stmt->bindValue(':p_batch_id', $batchId, PDO::PARAM_INT);
-            $stmt->bindValue(':p_room_type', $roomType, PDO::PARAM_STR);
+            $stmt->bindValue(':p_room_type', $roomType, $roomType === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
 
             return $stmt->execute();
         } catch (PDOException $e) {

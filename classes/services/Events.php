@@ -62,4 +62,29 @@ class Events extends DataBase
             return false;
         }
     }
+
+    public function update(int $eventId, string $title, string $date, string $time, string $place): bool
+    {
+        try {
+            $stmt = $this->pdo->prepare(
+                "SELECT update_event(
+                    :p_event_id::INT,
+                    :p_title::VARCHAR,
+                    :p_date::DATE,
+                    :p_time::TIME,
+                    :p_place::VARCHAR
+                )"
+            );
+            $stmt->bindValue(':p_event_id', $eventId, PDO::PARAM_INT);
+            $stmt->bindValue(':p_title', $title, PDO::PARAM_STR);
+            $stmt->bindValue(':p_date', $date, PDO::PARAM_STR);
+            $stmt->bindValue(':p_time', $time, PDO::PARAM_STR);
+            $stmt->bindValue(':p_place', $place, PDO::PARAM_STR);
+
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            error_log("Update event error: " . $e->getMessage());
+            return false;
+        }
+    }
 }
