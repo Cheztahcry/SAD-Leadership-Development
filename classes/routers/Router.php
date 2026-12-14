@@ -11,6 +11,7 @@ use Handlers\BatchHandler;
 use Handlers\ClassSessionHandler;
 use Handlers\LessonHandler;
 use Handlers\FeedbackHandler;
+use Handlers\EnrollmentHandler;
 
 class Router
 {
@@ -259,6 +260,31 @@ class Router
         if ($path === '/feedback/delete' && $method === 'POST') {
             $handler = new FeedbackHandler();
             $handler->deleteFeedback();
+            return;
+        }
+
+        // Enrollments
+        if ($path === '/enrollments' && $method === 'GET') {
+            $handler = new EnrollmentHandler();
+            $handler->listEnrollments();
+            return;
+        }
+
+        if ($path === '/enrollments/create' && $method === 'POST') {
+            $handler = new EnrollmentHandler();
+            $handler->createEnrollment();
+            return;
+        }
+
+        if ($path === '/enrollments/update' && $method === 'POST') {
+            $handler = new EnrollmentHandler();
+            $handler->updateEnrollment();
+            return;
+        }
+
+        if ($path === '/enrollments/delete' && $method === 'POST') {
+            $handler = new EnrollmentHandler();
+            $handler->removeEnrollment();
             return;
         }
 
