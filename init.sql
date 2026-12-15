@@ -4,7 +4,8 @@
 -- Sections:
 --   1. Tables (Dependency Order: 1.1 – 1.14)
 --   2. Indexes (Read & Foreign-Key Optimization: 2.1 – 2.11)
---   3. Stored Functions (CRUD, Index Reads & Service Routines: 3.1 – 3.15)
+--   3. Stored Procedures (C_UD & Transactional Workflows: 3.1 – 3.13)
+--      & Stored Functions (Index & Service Reads: 3.14 – 3.15)
 --   4. Role-Based Access Control (CREATE ROLE, GRANT, REVOKE: 4.1 – 4.4)
 --   5. Bulk Data Generation via generate_series() (1,000,000+ Rows: 5.1)
 --   6. Database Triggers (Audit Logging & Auto-Graduation: 6.1 – 6.2)
@@ -326,27 +327,32 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_table_changed
 
 
 -- ============================================================================
--- 3. STORED FUNCTIONS (CRUD, Index Reads & Service Routines)
+-- 3. STORED PROCEDURES (C_UD & Transactional Workflows: 3.1 – 3.13)
+--    & STORED FUNCTIONS (Index & Service Reads: 3.14 – 3.15)
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- [3.1] Admin Authentication
+-- [3.1] Admin Authentication (Signup Procedure + Signin Read Function)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION admin_signup(
+DROP FUNCTION IF EXISTS admin_signup(VARCHAR, VARCHAR, VARCHAR, VARCHAR);
+CREATE OR REPLACE PROCEDURE admin_signup(
     p_first_name    VARCHAR,
     p_last_name     VARCHAR,
     p_username      VARCHAR,
     p_password_hash VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
+    IF COALESCE(TRIM(p_username), '') = '' OR COALESCE(TRIM(p_password_hash), '') = '' THEN
+        RAISE EXCEPTION 'Username and password hash are required.';
+    END IF;
+
     INSERT INTO admin (first_name, last_name, username, password_hash, created_at)
-    VALUES (p_first_name, p_last_name, p_username, p_password_hash, CURRENT_TIMESTAMP);
+    VALUES (TRIM(p_first_name), TRIM(p_last_name), TRIM(p_username), p_password_hash, CURRENT_TIMESTAMP);
 END;
 $$;
 
@@ -374,54 +380,63 @@ $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.2] Network Leaders
+-- [3.2] Network Leaders (C_UD Procedures)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION register_network_leader(
+DROP FUNCTION IF EXISTS register_network_leader(VARCHAR, VARCHAR);
+CREATE OR REPLACE PROCEDURE register_network_leader(
     p_first_name VARCHAR,
     p_last_name  VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     INSERT INTO network_leaders (first_name, last_name)
-    VALUES (p_first_name, p_last_name);
+    VALUES (TRIM(p_first_name), TRIM(p_last_name));
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION update_network_leader(
+DROP FUNCTION IF EXISTS update_network_leader(INT, VARCHAR, VARCHAR);
+CREATE OR REPLACE PROCEDURE update_network_leader(
     p_leader_id  INT,
     p_first_name VARCHAR,
     p_last_name  VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     UPDATE network_leaders
-    SET first_name = p_first_name,
-        last_name  = p_last_name
+    SET first_name = TRIM(p_first_name),
+        last_name  = TRIM(p_last_name)
     WHERE leader_id = p_leader_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Network leader ID % not found.', p_leader_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION delete_network_leader(p_leader_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS delete_network_leader(INT);
+CREATE OR REPLACE PROCEDURE delete_network_leader(p_leader_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
     DELETE FROM network_leaders
     WHERE leader_id = p_leader_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Network leader ID % not found.', p_leader_id;
+    END IF;
 END;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.3] Members
+-- [3.3] Members (C_UD & Approval Workflow Procedures)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION register_member(
+DROP FUNCTION IF EXISTS register_member(VARCHAR, VARCHAR, VARCHAR, VARCHAR, DATE, VARCHAR, INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, DATE);
+CREATE OR REPLACE PROCEDURE register_member(
     p_first_name    VARCHAR,
     p_middle_name   VARCHAR,
     p_last_name     VARCHAR,
@@ -435,29 +450,18 @@ CREATE OR REPLACE FUNCTION register_member(
     p_email         VARCHAR,
     p_registered_at DATE DEFAULT CURRENT_DATE
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     INSERT INTO members (
-        first_name,
-        middle_name,
-        last_name,
-        gender,
-        birthday,
-        cell_leader,
-        leader_id,
-        community,
-        phone,
-        messenger,
-        email,
-        registered_at,
-        status
+        first_name, middle_name, last_name, gender, birthday,
+        cell_leader, leader_id, community, phone, messenger,
+        email, registered_at, status
     )
     VALUES (
-        p_first_name,
+        TRIM(p_first_name),
         NULLIF(TRIM(p_middle_name), ''),
-        p_last_name,
+        TRIM(p_last_name),
         p_gender,
         p_birthday,
         NULLIF(TRIM(p_cell_leader), ''),
@@ -472,8 +476,8 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION approve_member(p_member_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS approve_member(INT);
+CREATE OR REPLACE PROCEDURE approve_member(p_member_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -482,11 +486,15 @@ BEGIN
         reviewed_at = CURRENT_TIMESTAMP
     WHERE member_id = p_member_id
       AND status = 'Pending';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Member ID % does not exist or is no longer Pending.', p_member_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION reject_member(p_member_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS reject_member(INT);
+CREATE OR REPLACE PROCEDURE reject_member(p_member_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -495,10 +503,15 @@ BEGIN
         reviewed_at = CURRENT_TIMESTAMP
     WHERE member_id = p_member_id
       AND status = 'Pending';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Member ID % does not exist or is no longer Pending.', p_member_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION update_member(
+DROP FUNCTION IF EXISTS update_member(INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, DATE, VARCHAR, INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, DATE);
+CREATE OR REPLACE PROCEDURE update_member(
     p_member_id     INT,
     p_first_name    VARCHAR,
     p_middle_name   VARCHAR,
@@ -513,14 +526,13 @@ CREATE OR REPLACE FUNCTION update_member(
     p_email         VARCHAR,
     p_registered_at DATE
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     UPDATE members
-    SET first_name    = p_first_name,
+    SET first_name    = TRIM(p_first_name),
         middle_name   = NULLIF(TRIM(p_middle_name), ''),
-        last_name     = p_last_name,
+        last_name     = TRIM(p_last_name),
         gender        = p_gender,
         birthday      = p_birthday,
         cell_leader   = NULLIF(TRIM(p_cell_leader), ''),
@@ -531,221 +543,287 @@ BEGIN
         email         = NULLIF(TRIM(p_email), ''),
         registered_at = COALESCE(p_registered_at, registered_at)
     WHERE member_id = p_member_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Member ID % not found.', p_member_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION delete_member(p_member_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS delete_member(INT);
+CREATE OR REPLACE PROCEDURE delete_member(p_member_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
     DELETE FROM members
     WHERE member_id = p_member_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Member ID % not found.', p_member_id;
+    END IF;
 END;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.4] Events
+-- [3.4] Events (C_UD Procedures)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION create_event(
+DROP FUNCTION IF EXISTS create_event(VARCHAR, DATE, TIME, VARCHAR);
+CREATE OR REPLACE PROCEDURE create_event(
     p_title VARCHAR,
     p_date  DATE,
     p_time  TIME,
     p_place VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     INSERT INTO events (title, date, time, place)
-    VALUES (p_title, p_date, p_time, p_place);
+    VALUES (TRIM(p_title), p_date, p_time, TRIM(p_place));
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION update_event(
+DROP FUNCTION IF EXISTS update_event(INT, VARCHAR, DATE, TIME, VARCHAR);
+CREATE OR REPLACE PROCEDURE update_event(
     p_event_id INT,
     p_title    VARCHAR,
     p_date     DATE,
     p_time     TIME,
     p_place    VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     UPDATE events
-    SET title = p_title,
+    SET title = TRIM(p_title),
         date  = p_date,
         time  = p_time,
-        place = p_place
+        place = TRIM(p_place)
     WHERE event_id = p_event_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Event ID % not found.', p_event_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION delete_event(p_event_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS delete_event(INT);
+CREATE OR REPLACE PROCEDURE delete_event(p_event_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
     DELETE FROM events
     WHERE event_id = p_event_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Event ID % not found.', p_event_id;
+    END IF;
 END;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.5] Teachers
+-- [3.5] Teachers (C_UD Procedures)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION register_teacher(
+DROP FUNCTION IF EXISTS register_teacher(VARCHAR, VARCHAR);
+CREATE OR REPLACE PROCEDURE register_teacher(
     p_first_name VARCHAR,
     p_last_name  VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     INSERT INTO teachers (first_name, last_name)
-    VALUES (p_first_name, p_last_name);
+    VALUES (TRIM(p_first_name), TRIM(p_last_name));
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION update_teacher(
+DROP FUNCTION IF EXISTS update_teacher(INT, VARCHAR, VARCHAR);
+CREATE OR REPLACE PROCEDURE update_teacher(
     p_teacher_id INT,
     p_first_name VARCHAR,
     p_last_name  VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     UPDATE teachers
-    SET first_name = p_first_name,
-        last_name  = p_last_name
+    SET first_name = TRIM(p_first_name),
+        last_name  = TRIM(p_last_name)
     WHERE teacher_id = p_teacher_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Teacher ID % not found.', p_teacher_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION delete_teacher(p_teacher_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS delete_teacher(INT);
+CREATE OR REPLACE PROCEDURE delete_teacher(p_teacher_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
     DELETE FROM teachers
     WHERE teacher_id = p_teacher_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Teacher ID % not found.', p_teacher_id;
+    END IF;
 END;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.6] Lessons
+-- [3.6] Lessons (C_UD Procedures)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION create_lesson(
+DROP FUNCTION IF EXISTS create_lesson(INT, VARCHAR);
+CREATE OR REPLACE PROCEDURE create_lesson(
     p_lesson_no    INT,
     p_lesson_title VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     INSERT INTO lessons (lesson_no, lesson_title)
-    VALUES (p_lesson_no, p_lesson_title);
+    VALUES (p_lesson_no, TRIM(p_lesson_title));
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION update_lesson(
+DROP FUNCTION IF EXISTS update_lesson(INT, INT, VARCHAR);
+CREATE OR REPLACE PROCEDURE update_lesson(
     p_lesson_id    INT,
     p_lesson_no    INT,
     p_lesson_title VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     UPDATE lessons
     SET lesson_no    = p_lesson_no,
-        lesson_title = p_lesson_title
+        lesson_title = TRIM(p_lesson_title)
     WHERE lesson_id = p_lesson_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Lesson ID % not found.', p_lesson_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION delete_lesson(p_lesson_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS delete_lesson(INT);
+CREATE OR REPLACE PROCEDURE delete_lesson(p_lesson_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
     DELETE FROM lessons
     WHERE lesson_id = p_lesson_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Lesson ID % not found.', p_lesson_id;
+    END IF;
 END;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.7] Batches
+-- [3.7] Batches (C_UD & Batch-Closing Procedures)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION create_batch(
+DROP FUNCTION IF EXISTS create_batch(VARCHAR, INT, BOOLEAN);
+CREATE OR REPLACE PROCEDURE create_batch(
     p_batch_name         VARCHAR,
     p_ld_level_no        INT,
     p_is_enrollment_open BOOLEAN
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     INSERT INTO batches (batch_name, ld_level_no, is_enrollment_open)
-    VALUES (p_batch_name, p_ld_level_no, p_is_enrollment_open);
+    VALUES (TRIM(p_batch_name), p_ld_level_no, COALESCE(p_is_enrollment_open, FALSE));
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION update_batch(
+DROP FUNCTION IF EXISTS update_batch(INT, VARCHAR, INT, BOOLEAN);
+CREATE OR REPLACE PROCEDURE update_batch(
     p_batch_id           INT,
     p_batch_name         VARCHAR,
     p_ld_level_no        INT,
     p_is_enrollment_open BOOLEAN
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     UPDATE batches
-    SET batch_name         = p_batch_name,
+    SET batch_name         = TRIM(p_batch_name),
         ld_level_no        = p_ld_level_no,
         is_enrollment_open = p_is_enrollment_open
     WHERE batch_id = p_batch_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Batch ID % not found.', p_batch_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION delete_batch(p_batch_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS delete_batch(INT);
+CREATE OR REPLACE PROCEDURE delete_batch(p_batch_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
     DELETE FROM batches
     WHERE batch_id = p_batch_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Batch ID % not found.', p_batch_id;
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE close_batch(p_batch_id INT)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE batches
+    SET is_enrollment_open = FALSE
+    WHERE batch_id = p_batch_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Batch ID % not found.', p_batch_id;
+    END IF;
+
+    UPDATE enrollments e
+    SET status = 'Incomplete'
+    WHERE e.batch_id = p_batch_id
+      AND e.status = 'Active'
+      AND (
+          SELECT COUNT(DISTINCT cs.lesson_id)
+          FROM student_attendance sa
+          JOIN class_sessions cs ON cs.class_id = sa.class_id
+          WHERE sa.enrollment_id = e.enrollment_id
+            AND sa.is_present = TRUE
+      ) < 10;
 END;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.8] Students
+-- [3.8] Students (C_UD Procedures)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION register_student(
+DROP FUNCTION IF EXISTS register_student(INT, VARCHAR, VARCHAR, VARCHAR);
+CREATE OR REPLACE PROCEDURE register_student(
     p_leader_id  INT,
     p_first_name VARCHAR,
     p_last_name  VARCHAR,
     p_gender     VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     INSERT INTO students (leader_id, first_name, last_name, gender, enrolled_at)
-    VALUES (p_leader_id, p_first_name, p_last_name, p_gender, CURRENT_TIMESTAMP);
+    VALUES (p_leader_id, TRIM(p_first_name), TRIM(p_last_name), p_gender, CURRENT_TIMESTAMP);
 END;
 $$;
 
@@ -762,82 +840,171 @@ DECLARE
     v_student_id INT;
 BEGIN
     INSERT INTO students (leader_id, first_name, last_name, gender, enrolled_at)
-    VALUES (p_leader_id, p_first_name, p_last_name, p_gender, CURRENT_TIMESTAMP)
+    VALUES (p_leader_id, TRIM(p_first_name), TRIM(p_last_name), p_gender, CURRENT_TIMESTAMP)
     RETURNING student_id INTO v_student_id;
 
     RETURN v_student_id;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION update_student(
+DROP FUNCTION IF EXISTS update_student(INT, INT, VARCHAR, VARCHAR, VARCHAR);
+CREATE OR REPLACE PROCEDURE update_student(
     p_student_id INT,
     p_leader_id  INT,
     p_first_name VARCHAR,
     p_last_name  VARCHAR,
     p_gender     VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     UPDATE students
     SET leader_id  = p_leader_id,
-        first_name = p_first_name,
-        last_name  = p_last_name,
+        first_name = TRIM(p_first_name),
+        last_name  = TRIM(p_last_name),
         gender     = p_gender
     WHERE student_id = p_student_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Student ID % not found.', p_student_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION delete_student(p_student_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS delete_student(INT);
+CREATE OR REPLACE PROCEDURE delete_student(p_student_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
     DELETE FROM students
     WHERE student_id = p_student_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Student ID % not found.', p_student_id;
+    END IF;
 END;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.9] Enrollments
+-- [3.9] Enrollments (C_UD & Atomic Member-to-Batch Enrollment Procedures)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION create_enrollment(
+DROP FUNCTION IF EXISTS create_enrollment(INT, INT, VARCHAR, DATE);
+CREATE OR REPLACE PROCEDURE create_enrollment(
     p_student_id      INT,
     p_batch_id        INT,
-    p_status          VARCHAR,
-    p_graduation_date DATE
+    p_status          VARCHAR DEFAULT 'Active',
+    p_graduation_date DATE    DEFAULT NULL
 )
-RETURNS TEXT
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    v_is_open BOOLEAN;
 BEGIN
+    SELECT is_enrollment_open
+    INTO v_is_open
+    FROM batches
+    WHERE batch_id = p_batch_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Batch ID % does not exist.', p_batch_id;
+    END IF;
+
+    IF v_is_open IS NOT TRUE THEN
+        RAISE EXCEPTION 'Enrollment is closed for Batch ID %.', p_batch_id;
+    END IF;
+
     IF EXISTS (
         SELECT 1
         FROM enrollments
         WHERE student_id = p_student_id
           AND batch_id = p_batch_id
     ) THEN
-        RETURN 'Student already enrolled in this batch';
+        RAISE EXCEPTION 'Student ID % is already enrolled in Batch ID %.', p_student_id, p_batch_id;
     END IF;
 
     INSERT INTO enrollments (student_id, batch_id, status, graduation_date)
-    VALUES (p_student_id, p_batch_id, p_status, p_graduation_date);
-
-    RETURN 'Enrollment created successfully';
+    VALUES (p_student_id, p_batch_id, COALESCE(p_status, 'Active'), p_graduation_date);
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION update_enrollment(
+CREATE OR REPLACE PROCEDURE enroll_member_to_batch(
+    p_member_id INT,
+    p_batch_id  INT
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_member     RECORD;
+    v_is_open    BOOLEAN;
+    v_student_id INT;
+BEGIN
+    SELECT is_enrollment_open
+    INTO v_is_open
+    FROM batches
+    WHERE batch_id = p_batch_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Batch ID % does not exist.', p_batch_id;
+    END IF;
+
+    IF v_is_open IS NOT TRUE THEN
+        RAISE EXCEPTION 'Enrollment is closed for Batch ID %.', p_batch_id;
+    END IF;
+
+    SELECT member_id, leader_id, first_name, last_name, gender, status
+    INTO v_member
+    FROM members
+    WHERE member_id = p_member_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Member ID % not found.', p_member_id;
+    END IF;
+
+    IF v_member.status <> 'Approved' THEN
+        RAISE EXCEPTION 'Only Approved members can be enrolled (current status: %).', v_member.status;
+    END IF;
+
+    IF v_member.leader_id IS NULL THEN
+        RAISE EXCEPTION 'Member ID % must have an assigned Network Leader before enrollment.', p_member_id;
+    END IF;
+
+    SELECT student_id
+    INTO v_student_id
+    FROM students
+    WHERE LOWER(first_name) = LOWER(v_member.first_name)
+      AND LOWER(last_name)  = LOWER(v_member.last_name)
+    LIMIT 1;
+
+    IF v_student_id IS NULL THEN
+        INSERT INTO students (leader_id, first_name, last_name, gender, enrolled_at)
+        VALUES (v_member.leader_id, v_member.first_name, v_member.last_name, v_member.gender, CURRENT_TIMESTAMP)
+        RETURNING student_id INTO v_student_id;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM enrollments
+        WHERE student_id = v_student_id
+          AND batch_id = p_batch_id
+    ) THEN
+        RAISE EXCEPTION 'Student % % is already enrolled in Batch ID %.', v_member.first_name, v_member.last_name, p_batch_id;
+    END IF;
+
+    INSERT INTO enrollments (student_id, batch_id, status)
+    VALUES (v_student_id, p_batch_id, 'Active');
+END;
+$$;
+
+DROP FUNCTION IF EXISTS update_enrollment(INT, INT, INT, VARCHAR, DATE);
+CREATE OR REPLACE PROCEDURE update_enrollment(
     p_enrollment_id   INT,
     p_student_id      INT,
     p_batch_id        INT,
     p_status          VARCHAR,
     p_graduation_date DATE
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -847,11 +1014,15 @@ BEGIN
         status          = p_status,
         graduation_date = p_graduation_date
     WHERE enrollment_id = p_enrollment_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Enrollment ID % not found.', p_enrollment_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION delete_enrollment(p_enrollment_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS delete_enrollment(INT);
+CREATE OR REPLACE PROCEDURE delete_enrollment(p_enrollment_id INT)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
@@ -862,15 +1033,20 @@ BEGIN
 
     DELETE FROM enrollments
     WHERE enrollment_id = p_enrollment_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Enrollment ID % not found.', p_enrollment_id;
+    END IF;
 END;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.10] Class Sessions
+-- [3.10] Class Sessions (C_UD Procedures)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION create_class_session(
+DROP FUNCTION IF EXISTS create_class_session(INT, DATE, VARCHAR, INT, INT, VARCHAR);
+CREATE OR REPLACE PROCEDURE create_class_session(
     p_teacher_id    INT,
     p_class_date    DATE,
     p_delivery_mode VARCHAR,
@@ -878,7 +1054,6 @@ CREATE OR REPLACE FUNCTION create_class_session(
     p_batch_id      INT,
     p_room_type     VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -887,7 +1062,8 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION update_class_session(
+DROP FUNCTION IF EXISTS update_class_session(INT, INT, DATE, VARCHAR, INT, INT, VARCHAR);
+CREATE OR REPLACE PROCEDURE update_class_session(
     p_class_id      INT,
     p_teacher_id    INT,
     p_class_date    DATE,
@@ -896,7 +1072,6 @@ CREATE OR REPLACE FUNCTION update_class_session(
     p_batch_id      INT,
     p_room_type     VARCHAR
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -908,11 +1083,15 @@ BEGIN
         batch_id      = p_batch_id,
         room_type     = NULLIF(TRIM(p_room_type), '')
     WHERE class_id = p_class_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Class session ID % not found.', p_class_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION delete_class_session(p_class_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS delete_class_session(INT);
+CREATE OR REPLACE PROCEDURE delete_class_session(p_class_id INT)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
@@ -923,35 +1102,41 @@ BEGIN
 
     DELETE FROM class_sessions
     WHERE class_id = p_class_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Class session ID % not found.', p_class_id;
+    END IF;
 END;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.11] Student Attendance
+-- [3.11] Student Attendance (Single-Row & Bulk Class Roster Procedures)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION create_attendance(
+DROP FUNCTION IF EXISTS create_attendance(INT, INT, BOOLEAN);
+CREATE OR REPLACE PROCEDURE create_attendance(
     p_class_id      INT,
     p_enrollment_id INT,
     p_is_present    BOOLEAN
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     INSERT INTO student_attendance (class_id, enrollment_id, is_present)
-    VALUES (p_class_id, p_enrollment_id, p_is_present);
+    VALUES (p_class_id, p_enrollment_id, p_is_present)
+    ON CONFLICT (class_id, enrollment_id)
+    DO UPDATE SET is_present = EXCLUDED.is_present;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION update_attendance(
+DROP FUNCTION IF EXISTS update_attendance(INT, INT, INT, BOOLEAN);
+CREATE OR REPLACE PROCEDURE update_attendance(
     p_attendance_id INT,
     p_class_id      INT,
     p_enrollment_id INT,
     p_is_present    BOOLEAN
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -960,25 +1145,55 @@ BEGIN
         enrollment_id = p_enrollment_id,
         is_present    = p_is_present
     WHERE attendance_id = p_attendance_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Attendance ID % not found.', p_attendance_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION delete_attendance(p_attendance_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS delete_attendance(INT);
+CREATE OR REPLACE PROCEDURE delete_attendance(p_attendance_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
     DELETE FROM student_attendance
     WHERE attendance_id = p_attendance_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Attendance ID % not found.', p_attendance_id;
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE save_class_attendance(
+    p_class_id       INT,
+    p_enrollment_ids INT[],
+    p_is_present     BOOLEAN[]
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF p_enrollment_ids IS NULL OR p_is_present IS NULL
+       OR array_length(p_enrollment_ids, 1) IS DISTINCT FROM array_length(p_is_present, 1) THEN
+        RAISE EXCEPTION 'Enrollment IDs and attendance flags arrays must have matching non-null lengths.';
+    END IF;
+
+    INSERT INTO student_attendance (class_id, enrollment_id, is_present)
+    SELECT p_class_id, u.enrollment_id, u.is_present
+    FROM unnest(p_enrollment_ids, p_is_present) AS u(enrollment_id, is_present)
+    ON CONFLICT (class_id, enrollment_id)
+    DO UPDATE SET is_present = EXCLUDED.is_present;
 END;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.12] Feedback
+-- [3.12] Feedback (C_UD Procedures)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION create_feedback(
+DROP FUNCTION IF EXISTS create_feedback(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, VARCHAR);
+CREATE OR REPLACE PROCEDURE create_feedback(
     p_feedback_type   VARCHAR,
     p_first_name      VARCHAR,
     p_last_name       VARCHAR,
@@ -987,65 +1202,67 @@ CREATE OR REPLACE FUNCTION create_feedback(
     p_message         TEXT,
     p_attachment_path VARCHAR DEFAULT NULL
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     INSERT INTO feedback (
-        feedback_type,
-        first_name,
-        last_name,
-        email,
-        section,
-        message,
-        attachment_path
+        feedback_type, first_name, last_name, email,
+        section, message, attachment_path
     )
     VALUES (
-        p_feedback_type,
-        p_first_name,
-        p_last_name,
+        TRIM(p_feedback_type),
+        TRIM(p_first_name),
+        TRIM(p_last_name),
         NULLIF(TRIM(p_email), ''),
-        p_section,
+        TRIM(p_section),
         p_message,
         NULLIF(TRIM(p_attachment_path), '')
     );
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION update_feedback_status(
+DROP FUNCTION IF EXISTS update_feedback_status(INT, BOOLEAN);
+CREATE OR REPLACE PROCEDURE update_feedback_status(
     p_feedback_id INT,
     p_is_read     BOOLEAN
 )
-RETURNS VOID
 LANGUAGE plpgsql
 AS $$
 BEGIN
     UPDATE feedback
     SET is_read = p_is_read
     WHERE feedback_id = p_feedback_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Feedback ID % not found.', p_feedback_id;
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION delete_feedback(p_feedback_id INT)
-RETURNS VOID
+DROP FUNCTION IF EXISTS delete_feedback(INT);
+CREATE OR REPLACE PROCEDURE delete_feedback(p_feedback_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
     DELETE FROM feedback
     WHERE feedback_id = p_feedback_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Feedback ID % not found.', p_feedback_id;
+    END IF;
 END;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- [3.13] Member Attendance (Daily Ministry Checklist)
+-- [3.13] Member Attendance (Daily Ministry Checklist Procedure)
 -- ----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION save_member_attendance(
+DROP FUNCTION IF EXISTS save_member_attendance(DATE, INT[]);
+CREATE OR REPLACE PROCEDURE save_member_attendance(
     p_attendance_date DATE,
     p_member_ids      INT[]
 )
-RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
@@ -1056,7 +1273,10 @@ BEGIN
 
     IF p_member_ids IS NOT NULL AND array_length(p_member_ids, 1) > 0 THEN
         INSERT INTO member_attendance (attendance_date, member_id)
-        SELECT DISTINCT p_attendance_date, unnest(p_member_ids);
+        SELECT DISTINCT p_attendance_date, m.member_id
+        FROM members m
+        WHERE m.member_id = ANY(p_member_ids)
+          AND m.status = 'Approved';
     END IF;
 END;
 $$;
@@ -1818,6 +2038,7 @@ REVOKE ALL ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
+REVOKE ALL ON ALL PROCEDURES IN SCHEMA public FROM PUBLIC;
 
 -- [4.2] Create application roles (idempotent for Docker re-runs)
 DO $$
@@ -1854,7 +2075,7 @@ GRANT SELECT ON
 TO leadership_viewer;
 REVOKE ALL ON admin, audit_logs, feedback FROM leadership_viewer;
 
--- Application Role (PHP PDO backend: scoped DML + EXECUTE on stored functions)
+-- Application Role (PHP PDO backend: scoped DML + EXECUTE on stored functions & procedures)
 GRANT SELECT, INSERT, UPDATE ON
     members, events, students, enrollments,
     class_sessions, student_attendance, feedback, member_attendance
@@ -1862,6 +2083,7 @@ TO leadership_app;
 GRANT SELECT ON network_leaders, teachers, lessons, batches TO leadership_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO leadership_app;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO leadership_app;
+GRANT EXECUTE ON ALL PROCEDURES IN SCHEMA public TO leadership_app;
 
 -- Block direct DELETE on attendance/enrollment history & restrict password_hash exposure
 REVOKE DELETE ON student_attendance, enrollments, member_attendance FROM leadership_app;
@@ -1873,6 +2095,7 @@ GRANT INSERT ON audit_logs TO leadership_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO leadership_admin;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO leadership_admin;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO leadership_admin;
+GRANT EXECUTE ON ALL PROCEDURES IN SCHEMA public TO leadership_admin;
 REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM leadership_admin, leadership_app, leadership_viewer;
 
 
