@@ -24,10 +24,7 @@
     </form>
   </section>
 </div>
-<<<<<<< HEAD
-<script src="/js/app.js"></script>
 <script src="/js/layout.js?v=<?= filemtime(__DIR__ . '/../js/layout.js') ?>"></script>
-=======
 <script>
   (function() {
     var feedbackBackdrop = document.getElementById('feedbackBackdrop');
@@ -239,7 +236,6 @@
     }
   })();
 </script>
->>>>>>> origin/Frontend
 </body>
 
 </html>

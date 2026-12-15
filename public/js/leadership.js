@@ -589,7 +589,8 @@
           member_ids: memberIds
         });
 
-        alert(result.message || 'Students enrolled successfully.');
+        if (window.showAppModal) window.showAppModal('Assigned Successfully', 'Success');
+        else alert(result.message || 'Assigned Successfully');
         memberList.querySelectorAll('input[name="member_ids[]"]:checked').forEach(function (cb) {
           cb.checked = false;
         });
@@ -597,7 +598,8 @@
         selectVisible.indeterminate = false;
         await loadEnrollments();
       } catch (err) {
-        alert(err.message || 'Unable to enroll selected students.');
+        if (window.showAppModal) window.showAppModal(err.message || 'Unable to enroll selected students.', 'Unable to assign students');
+        else alert(err.message || 'Unable to enroll selected students.');
       } finally {
         enrollButton.textContent = 'Assign Batch';
         updateEnrollmentControls();

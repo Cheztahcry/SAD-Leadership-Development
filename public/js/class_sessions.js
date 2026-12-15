@@ -224,7 +224,8 @@ $(document).ready(function () {
             dataType: 'json',
             data: payload,
             success: function (res) {
-                alert(res.message || (isEdit ? 'Class session updated.' : 'Class session created.'));
+                if (window.showAppModal) window.showAppModal(isEdit ? 'Class session updated.' : 'Session Created', 'Success');
+                else alert(res.message || (isEdit ? 'Class session updated.' : 'Session Created'));
                 resetForm();
                 loadClassSessions();
                 history.pushState(null, '', '#session-register');
@@ -232,7 +233,9 @@ $(document).ready(function () {
             },
             error: function (xhr) {
                 const res = xhr.responseJSON;
-                alert(res && res.message ? res.message : `Error ${xhr.status}: Unable to save class session.`);
+                const message = res && res.message ? res.message : `Error ${xhr.status}: Unable to save class session.`;
+                if (window.showAppModal) window.showAppModal(message, 'Unable to save session');
+                else alert(message);
             }
         });
     });
@@ -260,8 +263,11 @@ $(document).ready(function () {
 
     $('#cancelEditSessionBtn').on('click', resetForm);
 
-    $(document).on('click', '.js-delete-session', function () {
-        if (!confirm('Delete this session and its attendance?')) return;
+    $(document).on('click', '.js-delete-session', async function () {
+        const confirmed = window.confirmAppModal
+            ? await window.confirmAppModal('Are you sure You want to delete this session', 'Delete class session', 'Delete')
+            : confirm('Are you sure You want to delete this session');
+        if (!confirmed) return;
 
         const classId = $(this).data('id');
         $.ajax({
@@ -270,12 +276,15 @@ $(document).ready(function () {
             dataType: 'json',
             data: { class_id: classId },
             success: function (res) {
-                alert(res.message || 'Class session deleted.');
+                if (window.showAppModal) window.showAppModal('Session deleted.', 'Success');
+                else alert(res.message || 'Session deleted.');
                 loadClassSessions();
             },
             error: function (xhr) {
                 const res = xhr.responseJSON;
-                alert(res && res.message ? res.message : `Error ${xhr.status}: Unable to delete class session.`);
+                const message = res && res.message ? res.message : `Error ${xhr.status}: Unable to delete class session.`;
+                if (window.showAppModal) window.showAppModal(message, 'Unable to delete session');
+                else alert(message);
             }
         });
     });

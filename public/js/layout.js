@@ -9,6 +9,47 @@
   var feedbackSubmit = document.getElementById('feedbackSubmit');
   var lastFocusedElement = null;
 
+  function ensureAppDialog() {
+    var dialog = document.getElementById('appNoticeDialog');
+    if (dialog) return dialog;
+    dialog = document.createElement('dialog');
+    dialog.id = 'appNoticeDialog';
+    dialog.className = 'app-notice-dialog';
+    dialog.innerHTML = '<h2 class="app-notice-title"></h2><p class="app-notice-message"></p><div class="app-notice-actions"><button type="button" class="btn ghost app-notice-cancel">Cancel</button><button type="button" class="btn app-notice-confirm">OK</button></div>';
+    document.body.appendChild(dialog);
+    return dialog;
+  }
+
+  function openAppDialog(message, title, confirmMode, confirmLabel) {
+    var dialog = ensureAppDialog();
+    var cancelButton = dialog.querySelector('.app-notice-cancel');
+    var confirmButton = dialog.querySelector('.app-notice-confirm');
+    dialog.querySelector('.app-notice-title').textContent = title || 'Notice';
+    dialog.querySelector('.app-notice-message').textContent = message || '';
+    cancelButton.hidden = !confirmMode;
+    confirmButton.textContent = confirmLabel || 'OK';
+    if (typeof dialog.showModal !== 'function') {
+      return Promise.resolve(confirmMode ? window.confirm(message) : (window.alert(message), true));
+    }
+    return new Promise(function (resolve) {
+      function onClose() {
+        dialog.removeEventListener('close', onClose);
+        resolve(dialog.returnValue === 'confirm');
+      }
+      dialog.addEventListener('close', onClose);
+      cancelButton.onclick = function () { dialog.close('cancel'); };
+      confirmButton.onclick = function () { dialog.close('confirm'); };
+      dialog.showModal();
+    });
+  }
+
+  window.showAppModal = function (message, title) {
+    return openAppDialog(message, title, false, 'OK');
+  };
+  window.confirmAppModal = function (message, title, confirmLabel) {
+    return openAppDialog(message, title, true, confirmLabel || 'Delete');
+  };
+
   function countWords(value) {
     var trimmed = value.trim();
     return trimmed ? trimmed.split(/\s+/).length : 0;

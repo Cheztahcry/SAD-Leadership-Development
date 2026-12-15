@@ -222,13 +222,16 @@ $(document).ready(function () {
             dataType: 'json',
             data: $eventForm.serialize(),
             success: function (res) {
-                alert(res.message || (eventId > 0 ? 'Event updated.' : 'Event saved.'));
+                if (window.showAppModal) window.showAppModal(eventId > 0 ? 'Event updated' : 'Event added', 'Success');
+                else alert(res.message || (eventId > 0 ? 'Event updated' : 'Event added'));
                 resetEventForm();
                 loadEvents();
             },
             error: function (xhr) {
                 const res = xhr.responseJSON;
-                alert(res && res.message ? res.message : 'Unable to save event.');
+                const message = res && res.message ? res.message : 'Unable to save event.';
+                if (window.showAppModal) window.showAppModal(message, 'Unable to save event');
+                else alert(message);
             }
         });
     });
@@ -326,7 +329,16 @@ $(document).ready(function () {
             if (res.success) {
                 loadPendingRegistrations();
                 loadMemberResults(1);
+                if (action === 'approve') {
+                    if (window.showAppModal) window.showAppModal('Student approved.', 'Success');
+                    else alert('Student approved.');
+                }
             }
+        }).fail(function (xhr) {
+            const res = xhr.responseJSON;
+            const message = res && res.message ? res.message : 'Unable to review this registration.';
+            if (window.showAppModal) window.showAppModal(message, 'Unable to review registration');
+            else alert(message);
         });
     }
 
@@ -495,6 +507,27 @@ $(document).ready(function () {
         $('#memberPrevious').on('click', () => loadMemberResults(currentPage - 1));
         $('#memberNext').on('click', () => loadMemberResults(currentPage + 1));
         $('#printMembers').on('click', () => window.print());
+        $('#exportMembers').on('click', function () {
+            const table = document.querySelector('.member-directory-table');
+            if (!table) return;
+            const rows = Array.from(table.querySelectorAll('tr')).map(function (row) {
+                return Array.from(row.cells).filter(function (cell) {
+                    return !cell.matches('th:last-child, td:last-child');
+                }).map(function (cell) {
+                    const value = cell.innerText.replace(/\s+/g, ' ').trim();
+                    return '"' + value.replace(/"/g, '""') + '"';
+                }).join(',');
+            }).filter(Boolean);
+            const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'members-' + new Date().toISOString().slice(0, 10) + '.csv';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        });
         loadMemberResults(1);
     }
 
@@ -588,7 +621,8 @@ $(document).ready(function () {
             dataType: 'json',
             data: JSON.stringify(formData)
         }).done(function (res) {
-            alert(res.message || 'Member updated.');
+            if (window.showAppModal) window.showAppModal('Information Updated', 'Success');
+            else alert(res.message || 'Information Updated');
             loadMemberResults(currentPage);
             window.history.pushState(null, '', '#recent');
             showDashboardFolder('recent');

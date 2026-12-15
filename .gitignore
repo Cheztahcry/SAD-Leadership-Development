@@ -25,4 +25,5 @@ Thumbs.db
 
 # SQL
 *.sql
+!init.sql
 

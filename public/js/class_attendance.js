@@ -132,10 +132,12 @@
         throw new Error(result.message || 'Failed to save attendance.');
       }
 
-      alert(result.message || 'Attendance saved.');
+      if (window.showAppModal) window.showAppModal('Attendance saved', 'Success');
+      else alert(result.message || 'Attendance saved.');
       await loadSessionRoster();
     } catch (err) {
-      alert(err.message || 'Failed to save attendance.');
+      if (window.showAppModal) window.showAppModal(err.message || 'Failed to save attendance.', 'Unable to save attendance');
+      else alert(err.message || 'Failed to save attendance.');
     } finally {
       saveBtn.textContent = 'Save Attendance';
       saveBtn.disabled = false;

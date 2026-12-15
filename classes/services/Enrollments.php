@@ -118,9 +118,12 @@ class Enrollments extends DataBase
             );
 
             $insertStudentStmt = $this->pdo->prepare(
-                "INSERT INTO students (leader_id, first_name, last_name, gender, enrolled_at)
-                 VALUES (:leader_id, :first_name, :last_name, :gender, CURRENT_TIMESTAMP)
-                 RETURNING student_id"
+                "SELECT create_student_record(
+                    :leader_id::INT,
+                    :first_name::VARCHAR,
+                    :last_name::VARCHAR,
+                    :gender::VARCHAR
+                )"
             );
 
             $enrollStmt = $this->pdo->prepare(

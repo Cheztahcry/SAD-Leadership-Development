@@ -4476,6 +4476,20 @@ table td,
 .registration-actions { flex-wrap: wrap; }
 .feedback-status-form label { flex-wrap: wrap; }
 
+.app-notice-dialog {
+  width: min(480px, calc(100% - 32px));
+  padding: 30px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--ink);
+  box-shadow: 0 24px 70px rgba(0,0,0,.25);
+}
+.app-notice-dialog::backdrop { background: rgba(15, 28, 19, .62); }
+.app-notice-title { margin: 0 0 10px; font-size: 26px; }
+.app-notice-message { margin: 0; font-size: 16px; line-height: 1.6; white-space: pre-wrap; }
+.app-notice-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.app-notice-actions [hidden] { display: none; }
+
 .feedback-thank-you {
   padding: 22px;
   border: 1px solid var(--line);
@@ -4826,4 +4840,173 @@ body.login-page::before {
 .tag.is-enrolled {
   background: #eff1ee;
   color: #556058;
+}
+/* Shared layout cleanup: align page content and keep wide data usable. */
+.content {
+  width: 100%;
+  max-width: 1560px;
+  margin-inline: auto;
+  align-content: start;
+  gap: 24px;
+  padding: clamp(20px, 3vw, 40px);
+}
+
+.content > *,
+.admin-grid > *,
+.dashboard-panels > *,
+.session-management-layout > *,
+.grid-home > *,
+.att-layout > * {
+  min-width: 0;
+}
+
+.admin-grid,
+.dashboard-panels,
+.grid-home,
+.att-layout,
+.session-management-layout {
+  align-items: start;
+  gap: 20px;
+}
+
+.dashboard-panels {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dashboard-panels .event-panel {
+  grid-column: 1 / -1;
+}
+
+.card,
+.dashboard-folder-home,
+.dashboard-folder-content {
+  min-width: 0;
+}
+
+.panel-heading,
+.toolbar,
+.dashboard-folder-toolbar {
+  flex-wrap: wrap;
+}
+
+.member-search-line,
+.member-table-actions,
+.attendance-actions {
+  flex-wrap: wrap;
+}
+
+.member-table-actions {
+  justify-content: flex-start;
+}
+
+.member-print-button {
+  margin-left: 0;
+}
+
+/* Wide records stay inside their own scroll area instead of being clipped. */
+.table-wrap,
+.pending-table-wrap,
+.member-directory-wrap,
+.enrollee-directory-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+
+.table-wrap > table {
+  width: 100%;
+  max-width: none;
+  table-layout: auto;
+}
+
+.pending-table-wrap > .pending-table {
+  min-width: 1120px;
+}
+
+.member-directory-wrap > .member-directory-table {
+  min-width: 1080px;
+}
+
+.enrollee-directory-wrap > .enrollee-directory-table {
+  min-width: 620px;
+}
+
+@media (max-width: 1050px) {
+  .member-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-grid,
+  .dashboard-panels,
+  .grid-home,
+  .att-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-panels .event-panel {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .content {
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .card {
+    padding: 22px;
+  }
+
+  .member-search-line {
+    align-items: stretch;
+  }
+
+  .member-search-line > .btn {
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .content {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .card {
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .member-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .member-table-actions {
+    align-items: stretch;
+  }
+
+  .member-pagination {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  #exportMembers,
+  #printMembers {
+    flex: 1 1 140px;
+  }
+
+  .panel-heading {
+    align-items: flex-start;
+  }
+
+  .panel-heading > .tag {
+    max-width: 100%;
+  }
 }
