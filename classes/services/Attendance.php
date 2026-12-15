@@ -61,7 +61,7 @@ class Attendance extends DataBase
             $pgArray = '{' . implode(',', $cleanIds) . '}';
 
             $stmt = $this->pdo->prepare("
-                SELECT save_member_attendance(
+                CALL save_member_attendance(
                     :p_attendance_date::DATE,
                     :p_member_ids::INT[]
                 )

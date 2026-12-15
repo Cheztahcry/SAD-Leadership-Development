@@ -37,7 +37,7 @@ class Facilitators extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT register_network_leader(:p_first_name::VARCHAR, :p_last_name::VARCHAR)"
+                "CALL register_network_leader(:p_first_name::VARCHAR, :p_last_name::VARCHAR)"
             );
             $stmt->bindValue(':p_first_name', $firstName, PDO::PARAM_STR);
             $stmt->bindValue(':p_last_name', $lastName, PDO::PARAM_STR);
@@ -52,7 +52,7 @@ class Facilitators extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT update_network_leader(:p_leader_id::INT, :p_first_name::VARCHAR, :p_last_name::VARCHAR)"
+                "CALL update_network_leader(:p_leader_id::INT, :p_first_name::VARCHAR, :p_last_name::VARCHAR)"
             );
             $stmt->bindValue(':p_leader_id', $leaderId, PDO::PARAM_INT);
             $stmt->bindValue(':p_first_name', $firstName, PDO::PARAM_STR);
@@ -67,7 +67,7 @@ class Facilitators extends DataBase
     public function deleteNetworkLeader(int $leaderId): bool
     {
         try {
-            $stmt = $this->pdo->prepare("SELECT delete_network_leader(:p_leader_id::INT)");
+            $stmt = $this->pdo->prepare("CALL delete_network_leader(:p_leader_id::INT)");
             $stmt->bindValue(':p_leader_id', $leaderId, PDO::PARAM_INT);
             return $stmt->execute();
         } catch (PDOException $e) {
@@ -99,7 +99,7 @@ class Facilitators extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT register_teacher(:p_first_name::VARCHAR, :p_last_name::VARCHAR)"
+                "CALL register_teacher(:p_first_name::VARCHAR, :p_last_name::VARCHAR)"
             );
             $stmt->bindValue(':p_first_name', $firstName, PDO::PARAM_STR);
             $stmt->bindValue(':p_last_name', $lastName, PDO::PARAM_STR);
@@ -114,7 +114,7 @@ class Facilitators extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT update_teacher(:p_teacher_id::INT, :p_first_name::VARCHAR, :p_last_name::VARCHAR)"
+                "CALL update_teacher(:p_teacher_id::INT, :p_first_name::VARCHAR, :p_last_name::VARCHAR)"
             );
             $stmt->bindValue(':p_teacher_id', $teacherId, PDO::PARAM_INT);
             $stmt->bindValue(':p_first_name', $firstName, PDO::PARAM_STR);
@@ -129,7 +129,7 @@ class Facilitators extends DataBase
     public function deleteTeacher(int $teacherId): bool
     {
         try {
-            $stmt = $this->pdo->prepare("SELECT delete_teacher(:p_teacher_id::INT)");
+            $stmt = $this->pdo->prepare("CALL delete_teacher(:p_teacher_id::INT)");
             $stmt->bindValue(':p_teacher_id', $teacherId, PDO::PARAM_INT);
             return $stmt->execute();
         } catch (PDOException $e) {

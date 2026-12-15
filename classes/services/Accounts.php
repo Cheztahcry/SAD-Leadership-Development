@@ -15,7 +15,7 @@ class Accounts extends Database {
     public function signUp(string $first_name, string $last_name, string $username, string $password): bool {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT admin_signup(:p_first_name, :p_last_name, :p_username, :p_password_hash)"
+                "CALL admin_signup(:p_first_name, :p_last_name, :p_username, :p_password_hash)"
             );
             $stmt->bindValue(':p_first_name', $first_name, PDO::PARAM_STR);
             $stmt->bindValue(':p_last_name', $last_name, PDO::PARAM_STR);

@@ -18,7 +18,7 @@ class Batches extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT create_batch(
+                "CALL create_batch(
                     :p_batch_name::VARCHAR,
                     :p_ld_level_no::INT,
                     :p_is_enrollment_open::BOOLEAN
@@ -54,7 +54,7 @@ class Batches extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT update_batch(
+                "CALL update_batch(
                     :p_batch_id::INT,
                     :p_batch_name::VARCHAR,
                     :p_ld_level_no::INT,
@@ -76,7 +76,7 @@ class Batches extends DataBase
     public function delete(int $batchId): bool
     {
         try {
-            $stmt = $this->pdo->prepare("SELECT delete_batch(:p_batch_id::INT)");
+            $stmt = $this->pdo->prepare("CALL delete_batch(:p_batch_id::INT)");
             $stmt->bindValue(':p_batch_id', $batchId, PDO::PARAM_INT);
 
             return $stmt->execute();

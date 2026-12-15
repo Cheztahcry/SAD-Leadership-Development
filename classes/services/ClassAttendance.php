@@ -54,7 +54,7 @@ class ClassAttendance extends DataBase
                     sa.attendance_id,
                     COALESCE(sa.is_present, FALSE) AS is_present,
                     (
-                        SELECT COUNT(DISTINCT cs2.lesson_id)
+                        CALL COUNT(DISTINCT cs2.lesson_id)
                         FROM student_attendance sa2
                         JOIN class_sessions cs2 ON cs2.class_id = sa2.class_id
                         WHERE sa2.enrollment_id = e.enrollment_id
@@ -124,10 +124,10 @@ class ClassAttendance extends DataBase
             $this->pdo->beginTransaction();
 
             $insertStmt = $this->pdo->prepare(
-                'SELECT create_attendance(:p_class_id::INT, :p_enrollment_id::INT, :p_is_present::BOOLEAN)'
+                'CALL create_attendance(:p_class_id::INT, :p_enrollment_id::INT, :p_is_present::BOOLEAN)'
             );
             $updateStmt = $this->pdo->prepare(
-                'SELECT update_attendance(:p_attendance_id::INT, :p_class_id::INT, :p_enrollment_id::INT, :p_is_present::BOOLEAN)'
+                'CALL update_attendance(:p_attendance_id::INT, :p_class_id::INT, :p_enrollment_id::INT, :p_is_present::BOOLEAN)'
             );
 
             $presentCount = 0;

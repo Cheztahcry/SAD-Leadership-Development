@@ -55,7 +55,7 @@ class ClassSessions extends DataBase
     ): bool {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT create_class_session(
+                "CALL create_class_session(
                     :p_teacher_id::INT,
                     :p_class_date::DATE,
                     :p_delivery_mode::VARCHAR,
@@ -89,7 +89,7 @@ class ClassSessions extends DataBase
     ): bool {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT update_class_session(
+                "CALL update_class_session(
                     :p_class_id::INT,
                     :p_teacher_id::INT,
                     :p_class_date::DATE,
@@ -117,7 +117,7 @@ class ClassSessions extends DataBase
     public function delete(int $classId): bool
     {
         try {
-            $stmt = $this->pdo->prepare("SELECT delete_class_session(:p_class_id::INT)");
+            $stmt = $this->pdo->prepare("CALL delete_class_session(:p_class_id::INT)");
             $stmt->bindValue(':p_class_id', $classId, PDO::PARAM_INT);
 
             return $stmt->execute();

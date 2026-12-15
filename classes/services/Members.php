@@ -118,7 +118,7 @@ class Members extends DataBase
             $whereSql = 'WHERE ' . implode(' AND ', $where);
 
             $countSql = "
-                SELECT COUNT(*)
+                CALL COUNT(*)
                 FROM members m
                 LEFT JOIN network_leaders nl ON nl.leader_id = m.leader_id
                 {$whereSql}
@@ -184,7 +184,7 @@ class Members extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare("
-                SELECT register_member(
+                CALL register_member(
                     :first_name,
                     :middle_name,
                     :last_name,
@@ -230,7 +230,7 @@ class Members extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare("
-                SELECT update_member(
+                CALL update_member(
                     :member_id,
                     :first_name,
                     :middle_name,
@@ -277,7 +277,7 @@ class Members extends DataBase
     public function delete(int $memberId): bool
     {
         try {
-            $stmt = $this->pdo->prepare("SELECT delete_member(:member_id)");
+            $stmt = $this->pdo->prepare("CALL delete_member(:member_id)");
             $stmt->bindValue(':member_id', $memberId, PDO::PARAM_INT);
             return $stmt->execute();
         } catch (PDOException $e) {
@@ -336,7 +336,7 @@ class Members extends DataBase
     public function approve(int $memberId): bool
     {
         try {
-            $stmt = $this->pdo->prepare("SELECT approve_member(:member_id::INT)");
+            $stmt = $this->pdo->prepare("CALL approve_member(:member_id::INT)");
             $stmt->bindValue(':member_id', $memberId, PDO::PARAM_INT);
             return $stmt->execute();
         } catch (PDOException $e) {
@@ -348,7 +348,7 @@ class Members extends DataBase
     public function reject(int $memberId): bool
     {
         try {
-            $stmt = $this->pdo->prepare("SELECT reject_member(:member_id::INT)");
+            $stmt = $this->pdo->prepare("CALL reject_member(:member_id::INT)");
             $stmt->bindValue(':member_id', $memberId, PDO::PARAM_INT);
             return $stmt->execute();
         } catch (PDOException $e) {

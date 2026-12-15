@@ -33,7 +33,7 @@ class Events extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT create_event(
+                "CALL create_event(
                     :p_title::VARCHAR,
                     :p_date::DATE,
                     :p_time::TIME,
@@ -54,7 +54,7 @@ class Events extends DataBase
     public function delete(int $eventId): bool
     {
         try {
-            $stmt = $this->pdo->prepare("SELECT delete_event(:p_event_id::INT)");
+            $stmt = $this->pdo->prepare("CALL delete_event(:p_event_id::INT)");
             $stmt->bindValue(':p_event_id', $eventId, PDO::PARAM_INT);
             return $stmt->execute();
         } catch (PDOException $e) {
@@ -67,7 +67,7 @@ class Events extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT update_event(
+                "CALL update_event(
                     :p_event_id::INT,
                     :p_title::VARCHAR,
                     :p_date::DATE,

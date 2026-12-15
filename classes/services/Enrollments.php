@@ -127,7 +127,7 @@ class Enrollments extends DataBase
             );
 
             $enrollStmt = $this->pdo->prepare(
-                "SELECT create_enrollment(
+                "CALL create_enrollment(
                     :p_student_id::INT,
                     :p_batch_id::INT,
                     'Active'::VARCHAR,
@@ -213,7 +213,7 @@ class Enrollments extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT update_enrollment(
+                "CALL update_enrollment(
                     :p_enrollment_id::INT,
                     :p_student_id::INT,
                     :p_batch_id::INT,
@@ -241,7 +241,7 @@ class Enrollments extends DataBase
     public function delete(int $enrollmentId): bool
     {
         try {
-            $stmt = $this->pdo->prepare("SELECT delete_enrollment(:p_enrollment_id::INT)");
+            $stmt = $this->pdo->prepare("CALL delete_enrollment(:p_enrollment_id::INT)");
             $stmt->bindValue(':p_enrollment_id', $enrollmentId, PDO::PARAM_INT);
 
             return $stmt->execute();

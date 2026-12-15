@@ -18,7 +18,7 @@ class Lessons extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT create_lesson(:p_lesson_no::INT, :p_lesson_title::VARCHAR)"
+                "CALL create_lesson(:p_lesson_no::INT, :p_lesson_title::VARCHAR)"
             );
             $stmt->bindValue(':p_lesson_no', $lessonNo, PDO::PARAM_INT);
             $stmt->bindValue(':p_lesson_title', $lessonTitle, PDO::PARAM_STR);
@@ -49,7 +49,7 @@ class Lessons extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT update_lesson(
+                "CALL update_lesson(
                     :p_lesson_id::INT,
                     :p_lesson_no::INT,
                     :p_lesson_title::VARCHAR
@@ -69,7 +69,7 @@ class Lessons extends DataBase
     public function delete(int $lessonId): bool
     {
         try {
-            $stmt = $this->pdo->prepare("SELECT delete_lesson(:p_lesson_id::INT)");
+            $stmt = $this->pdo->prepare("CALL delete_lesson(:p_lesson_id::INT)");
             $stmt->bindValue(':p_lesson_id', $lessonId, PDO::PARAM_INT);
 
             return $stmt->execute();

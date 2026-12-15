@@ -44,7 +44,7 @@ class Feedbacks extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT create_feedback(
+                "CALL create_feedback(
                     :p_feedback_type::VARCHAR,
                     :p_first_name::VARCHAR,
                     :p_last_name::VARCHAR,
@@ -73,7 +73,7 @@ class Feedbacks extends DataBase
     {
         try {
             $stmt = $this->pdo->prepare(
-                "SELECT update_feedback_status(
+                "CALL update_feedback_status(
                     :p_feedback_id::INT,
                     :p_is_read::BOOLEAN
                 )"
@@ -91,7 +91,7 @@ class Feedbacks extends DataBase
     public function delete(int $feedbackId): bool
     {
         try {
-            $stmt = $this->pdo->prepare("SELECT delete_feedback(:p_feedback_id::INT)");
+            $stmt = $this->pdo->prepare("CALL delete_feedback(:p_feedback_id::INT)");
             $stmt->bindValue(':p_feedback_id', $feedbackId, PDO::PARAM_INT);
 
             return $stmt->execute();
