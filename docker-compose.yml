@@ -33,6 +33,7 @@ services:
       - ./docker-init/00-create-roles.sh:/docker-entrypoint-initdb.d/00-create-roles.sh:ro
       - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./docker-init/02-setup-replication.sh:/docker-entrypoint-initdb.d/02-setup-replication.sh:ro
+      - ./docker-init/03-grant-app-privileges.sh:/docker-entrypoint-initdb.d/03-grant-app-privileges.sh:ro
 
 volumes:
   pgdata: {}
