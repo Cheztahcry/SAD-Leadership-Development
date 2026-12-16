@@ -8,6 +8,10 @@ services:
     env_file:
       - .env
     environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_FALLBACK_HOST: ${STANDBY_IP:-}
+      DB_FALLBACK_PORT: ${STANDBY_PORT:-5434}
       DB_USERNAME: ${DB_APP_USERNAME:-sad_app}
       DB_PASSWORD: ${DB_APP_PASSWORD:?Set a separate DB_APP_PASSWORD in .env}
     depends_on:
@@ -28,9 +32,7 @@ services:
       - pgdata:/var/lib/postgresql
       - ./docker-init/00-create-roles.sh:/docker-entrypoint-initdb.d/00-create-roles.sh:ro
       - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./docker-init/02-setup-replication.sh:/docker-entrypoint-initdb.d/02-setup-replication.sh:ro
 
 volumes:
-      - pgdata:/var/lib/postgresql
-      - ./docker-init/00-create-roles.sh:/docker-entrypoint-initdb.d/00-create-roles.sh:ro
-      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./docker-init/02-setup-replication.sh:/docker-entrypoint-initdb.d/02-setup-replication.sh:ro
+  pgdata: {}
