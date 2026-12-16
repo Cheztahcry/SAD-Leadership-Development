@@ -1,0 +1,31 @@
+services:
+  db-standby:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    ports:
+      - "${STANDBY_PORT:-5434}:5432"
+    environment:
+      PGPASSWORD: ${REPLICATOR_PASSWORD:-repl_pass}
+      PRIMARY_IP: ${PRIMARY_IP:?Set PRIMARY_IP to the host Tailscale IP in .env}
+      PRIMARY_PORT: ${PRIMARY_PORT:-5433}
+    volumes:
+      - pgdata_standby:/var/lib/postgresql
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        DATA_DIR="/var/lib/postgresql/18/docker"
+        if [ ! -f "$$DATA_DIR/PG_VERSION" ]; then
+          mkdir -p "$$DATA_DIR"
+          chown -R postgres:postgres /var/lib/postgresql
+          su-exec postgres pg_basebackup \
+            -h "$$PRIMARY_IP" \
+            -p "$$PRIMARY_PORT" \
+            -U replicator \
+            -D "$$DATA_DIR" \
+            -Fp -Xs -R -v
+        fi
+        exec docker-entrypoint.sh postgres
+
+volumes:
+  pgdata_standby: {}
