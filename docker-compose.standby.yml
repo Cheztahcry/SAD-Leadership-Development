@@ -13,13 +13,14 @@ services:
       - pgdata_standby:/var/lib/postgresql
     entrypoint:
       - /bin/sh
+      - -e
       - -c
       - |
         DATA_DIR="/var/lib/postgresql/18/docker"
         if [ ! -f "$$DATA_DIR/PG_VERSION" ]; then
           mkdir -p "$$DATA_DIR"
           chown -R postgres:postgres /var/lib/postgresql
-          su postgres -c 'pg_basebackup -h "$PRIMARY_IP" -p "$PRIMARY_PORT" -U replicator -D "/var/lib/postgresql/18/docker" -Fp -Xs -R -v'
+          su postgres -c 'pg_basebackup -h "$PRIMARY_IP" -p "${PRIMARY_PORT:-5433}" -U replicator -D "/var/lib/postgresql/18/docker" -Fp -Xs -R -v'
         fi
         exec docker-entrypoint.sh postgres
 
